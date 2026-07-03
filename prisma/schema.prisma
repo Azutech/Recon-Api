@@ -13,16 +13,19 @@ datasource db {
 }
 
 model Company {
-  id          String       @id @default(uuid())
-  companyName String
-  slug        String
-  plan        String
-  companyLogo String
-  industry    String
-  companySize String
-  createdAt   DateTime     @default(now())
-  users       User[]
-  auditTrails AuditTrail[]
+  id                  String               @id @default(uuid())
+  companyName         String
+  slug                String
+  plan                String
+  companyLogo         String
+  industry            String
+  companySize         String
+  rcNumber            String
+  TIN                 String
+  createdAt           DateTime             @default(now())
+  users               User[]
+  auditTrails         AuditTrail[]
+  CompanyVerification CompanyVerification?
 }
 
 model User {
@@ -55,4 +58,36 @@ model AuditTrail {
 
   company Company @relation(fields: [companyId], references: [id])
   user    User    @relation(fields: [userId], references: [id])
+}
+
+model CompanyVerification {
+  id        String  @id @default(uuid())
+  companyId String  @unique
+  company   Company @relation(fields: [companyId], references: [id])
+
+  cacNumber String?
+  tinNumber String?
+  docType   String?
+  docUrl    String?
+
+  status      String?
+  reviewNote  String?
+  submittedAt DateTime?
+  verifiedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+enum VerificationDocType {
+  CAC_CERTIFICATE
+  CAC_STATUS_REPORT
+  MEMART
+  TIN_CERTIFICATE
+}
+
+enum VerificationStatus {
+  PENDING
+  SUBMITTED
+  VERIFIED
+  REJECTED
 }
