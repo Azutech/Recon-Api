@@ -11,3 +11,23 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+
+model Company {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  plan      String   
+  createdAt DateTime @default(now())
+  users        User[]
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  role         String   
+  companyId    String
+  company      Company  @relation(fields: [companyId], references: [id])
+  createdAt    DateTime @default(now())
+}
