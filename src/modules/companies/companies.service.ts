@@ -1,17 +1,39 @@
-import { Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+} from '@nestjs/common';
 import { CreateCompanyDto } from './dto/company.dto';
 import { PrismaService } from 'prisma/prisma.service';
 import { UserRepository } from '../users/repository/user.repository';
+import { CompanyRepository } from './repository/company.repository';
 
 @Injectable()
 export class CompaniesService {
-  constructor (
+  constructor(
     private readonly prisma: PrismaService,
+    private readonly companyRepository: CompanyRepository,
     private readonly userRepository: UserRepository,
+  ) {}
+  async addCompany(createCompanyDto: CreateCompanyDto) {
+    const { avatar, companyName, email, password, confirmPassword } =
+      createCompanyDto;
 
-  ){}
-  create(createCompanyDto: CreateCompanyDto) {
-    return 'This action adds a new company';
+    const [existingCompany, existingUser] = await Promise.all([
+      this.companyRepository.findName(companyName),
+      this.userRepository.emailExists(email),
+    ]);
+    if (existingCompany) {
+      throw new ConflictException('Company name already exists');
+    }
+
+    if (existingUser) {
+      throw new ConflictException('Email already exists');
+    }
+
+    if (password !== confirmPassword) {
+      throw new BadRequestException('Passwords do not match');
+    }
   }
 
   findAll() {

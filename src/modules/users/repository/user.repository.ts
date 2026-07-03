@@ -14,6 +14,7 @@ export class UserRepository {
     const user = await this.prisma.user.findUnique({
       where: { email },
     });
+    return !!user;
   }
 
   async findById(id: string) {

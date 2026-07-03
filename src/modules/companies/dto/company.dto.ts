@@ -41,6 +41,7 @@ const CreateCompanySchema = z.object({
       'Password must contain at least one special character',
     ),
   cacNumber: z.string().trim().min(2, 'CAC number is required'),
+  companyName: z.string().trim().min(2, 'Company name is required'),
   companySize: z.enum(['1-10', '11-50', '51-200', '201-500']),
   industry: z.enum(['Logistics', 'E-Commerce', 'Services', 'Manufacturing']),
   tinNumber: z.string().trim().min(2, 'TIN number is required'),
