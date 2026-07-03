@@ -3,11 +3,11 @@ import { PrismaService } from '../../../../prisma/prisma.service';
 import { Prisma } from '../../../../generated/prisma/client';
 
 @Injectable()
-export class UserRepository {
+export class CompanyRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(data: Prisma.UserCreateInput) {
-    return await this.prisma.user.create({ data });
+  async create(data: Prisma.CompanyCreateInput) {
+    return await this.prisma.company.create({ data });
   }
   async findName(companyName: string) {
     return await this.prisma.company.findFirst({
