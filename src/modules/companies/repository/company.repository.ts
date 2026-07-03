@@ -7,8 +7,13 @@ export class CompanyRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(data: Prisma.CompanyCreateInput) {
-    return this.prisma.company.create({ data });
+    return await this.prisma.company.create({ data });
+  }
+  async findName(companyName: string) {
+    return await this.prisma.company.findFirst({
+      where: { companyName },
+    });
   }
 
-// 
+  //
 }

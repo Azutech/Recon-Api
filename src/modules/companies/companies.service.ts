@@ -15,7 +15,6 @@ export class CompaniesService {
     return `This action returns a #${id} company`;
   }
 
-
   remove(id: number) {
     return `This action removes a #${id} company`;
   }

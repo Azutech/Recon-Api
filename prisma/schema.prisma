@@ -14,7 +14,8 @@ datasource db {
 
 model Company {
   id          String       @id @default(uuid())
-  name        String
+  companyName String
+  slug        String
   email       String       @unique
   plan        String
   createdAt   DateTime     @default(now())
@@ -24,6 +25,8 @@ model Company {
 
 model User {
   id           String       @id @default(uuid())
+  firstName    String
+  lastName     String
   email        String       @unique
   passwordHash String
   role         String
