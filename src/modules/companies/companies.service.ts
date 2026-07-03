@@ -3,6 +3,7 @@ import {
   ConflictException,
   Injectable,
 } from '@nestjs/common';
+import { hash } from 'bcrypt';
 import { CreateCompanyDto } from './dto/company.dto';
 import { PrismaService } from 'prisma/prisma.service';
 import { UserRepository } from '../users/repository/user.repository';
@@ -34,6 +35,21 @@ export class CompaniesService {
     if (password !== confirmPassword) {
       throw new BadRequestException('Passwords do not match');
     }
+
+    const hashed = await hash(password, 8);
+
+    try {
+      const result = await this.prisma.$transaction(async (tx) => {
+        const company = await tx.company.create({
+          data: {
+            companyName: companyName,
+            companySize: createCompanyDto.companySize,
+            industry: createCompanyDto.industry,
+            verified: false,
+          },
+        });
+      });
+    } catch (err) {}
   }
 
   findAll() {
