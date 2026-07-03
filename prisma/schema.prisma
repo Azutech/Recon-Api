@@ -13,20 +13,40 @@ datasource db {
 }
 
 model Company {
-  id        String   @id @default(uuid())
-  name      String
-  email     String   @unique
-  plan      String
-  createdAt DateTime @default(now())
-  users     User[]
+  id          String       @id @default(uuid())
+  name        String
+  email       String       @unique
+  plan        String
+  createdAt   DateTime     @default(now())
+  users       User[]
+  auditTrails AuditTrail[]
 }
 
 model User {
-  id           String   @id @default(uuid())
-  email        String   @unique
+  id           String       @id @default(uuid())
+  email        String       @unique
   passwordHash String
   role         String
   companyId    String
-  company      Company  @relation(fields: [companyId], references: [id])
-  createdAt    DateTime @default(now())
+  auditTrails  AuditTrail[]
+
+  company   Company  @relation(fields: [companyId], references: [id])
+  createdAt DateTime @default(now())
+}
+
+model AuditTrail {
+  id        String   @id @default(uuid())
+  companyId String
+  userId    String
+  action    String
+  entity    String
+  entityId  String
+  before    Json?
+  after     Json?
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id])
+  user    User    @relation(fields: [userId], references: [id])
 }
