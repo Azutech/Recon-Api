@@ -21,7 +21,7 @@ model Company {
   industry            String
   companySize         String
   createdAt           DateTime             @default(now())
-  verified            Boolean
+  verified            Boolean              @default(false)
   users               User[]
   auditTrails         AuditTrail[]
   CompanyVerification CompanyVerification?

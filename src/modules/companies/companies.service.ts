@@ -45,7 +45,7 @@ export class CompaniesService {
             companyName: companyName,
             companySize: createCompanyDto.companySize,
             industry: createCompanyDto.industry,
-            verified: false,
+            // verified: false,
           },
         });
       });
