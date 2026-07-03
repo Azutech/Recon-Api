@@ -1,1 +1,85 @@
-export class CreateUserDto {}
+import { createZodDto } from 'nestjs-zod';
+import { z } from 'zod';
+
+
+const CreateCompanySchema = z.object({
+  fullName: z.string().trim().min(2, 'Full name is required'),
+
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email('Invalid email address')
+    .refine(
+      (email) => {
+        const domain = email.split('@')[1]?.toLowerCase();
+        return !blockedDomains.includes(domain);
+      },
+      { message: 'Temporary email addresses are not allowed' },
+    ),
+
+  password: z
+    .string()
+    .min(8, 'Password must be at least 8 characters long')
+    .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
+    .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
+    .regex(/\d/, 'Password must contain at least one number')
+    .regex(
+      /[@$!%*?&.#^()_\-+=]/,
+      'Password must contain at least one special character',
+    ),
+});
+
+
+export class CreateUserDto extends createZodDto(CreateCompanySchema) {
+  avatar: string;
+}
+
+const blockedDomains = [
+  'gmail.com',
+  'googlemail.com',
+  'outlook.com',
+  'hotmail.com',
+  'live.com',
+  'msn.com',
+  'yahoo.com',
+  'ymail.com',
+  'rocketmail.com',
+  'aol.com',
+  'icloud.com',
+  'me.com',
+  'mac.com',
+  'proton.me',
+  'protonmail.com',
+  'pm.me',
+  'zoho.com',
+  'gmx.com',
+  'gmx.net',
+  'mail.com',
+  'yandex.com',
+  'yandex.ru',
+  'qq.com',
+  '163.com',
+  '126.com',
+  'rediffmail.com',
+  'fastmail.com',
+  'hushmail.com',
+  'tutanota.com',
+  'tuta.io',
+
+  // Temporary email providers
+  'tempmail.com',
+  '10minutemail.com',
+  'guerrillamail.com',
+  'mailinator.com',
+  'temp-mail.org',
+  'throwawaymail.com',
+  'fakeinbox.com',
+  'sharklasers.com',
+  'trashmail.com',
+  'getnada.com',
+  'dispostable.com',
+  'maildrop.cc',
+  'yopmail.com',
+  'burnermail.io',
+];

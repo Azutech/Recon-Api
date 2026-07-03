@@ -18,6 +18,8 @@ model Company {
   slug        String
   plan        String
   companyLogo String
+  industry    String
+  companySize String
   createdAt   DateTime     @default(now())
   users       User[]
   auditTrails AuditTrail[]
