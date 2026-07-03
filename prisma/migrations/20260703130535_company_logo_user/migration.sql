@@ -1,0 +1,10 @@
+/*
+  Warnings:
+
+  - Added the required column `companySize` to the `Company` table without a default value. This is not possible if the table is not empty.
+  - Added the required column `industry` to the `Company` table without a default value. This is not possible if the table is not empty.
+
+*/
+-- AlterTable
+ALTER TABLE "Company" ADD COLUMN     "companySize" TEXT NOT NULL,
+ADD COLUMN     "industry" TEXT NOT NULL;
