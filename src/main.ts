@@ -4,6 +4,8 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 
 import { AppModule } from './app.module';
 import { ConfigService } from '@nestjs/config';
+import { HttpLogger } from './common/middleware/http-logger.middleware';
+import { GlobalExceptionFilter } from './common/response.middleware';
 
 async function bootstrap() {
   const logger = new Logger('Recon-App-V1');
@@ -13,8 +15,8 @@ async function bootstrap() {
 
   const configService = app.get(ConfigService);
   app.setGlobalPrefix('api/v1');
-  // app.use(new HttpLogger().use);
-  // app.useGlobalFilters(new GlobalExceptionFilter());
+  app.use(new HttpLogger().use);
+  app.useGlobalFilters(new GlobalExceptionFilter());
 
   app.enableCors({
     origin: '*', // Allow all origins
