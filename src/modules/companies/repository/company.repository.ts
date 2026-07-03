@@ -1,13 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../../prisma/prisma.service';
-import { Company, Prisma } from '../../../../generated/prisma/client';
+import { Prisma } from '../../../../generated/prisma/client';
 
 @Injectable()
-export class CompanyRepository {
+export class UserRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(data: Prisma.CompanyCreateInput) {
-    return await this.prisma.company.create({ data });
+  async create(data: Prisma.UserCreateInput) {
+    return await this.prisma.user.create({ data });
   }
   async findName(companyName: string) {
     return await this.prisma.company.findFirst({
@@ -15,5 +15,9 @@ export class CompanyRepository {
     });
   }
 
-  //
+  async findById(id: string) {
+    return await this.prisma.company.findUnique({
+      where: { id },
+    });
+  }
 }
