@@ -12,22 +12,83 @@ datasource db {
   provider = "postgresql"
 }
 
-
 model Company {
-  id        String   @id @default(uuid())
-  name      String
-  email     String   @unique
-  plan      String   
-  createdAt DateTime @default(now())
-  users        User[]
+  id                  String               @id @default(uuid())
+  companyName         String
+  slug                String?
+  plan                String?
+  companyLogo         String?
+  industry            String
+  companySize         String
+  createdAt           DateTime             @default(now())
+  verified            Boolean              @default(false)
+  users               User[]
+  auditTrails         AuditTrail[]
+  CompanyVerification CompanyVerification?
 }
 
 model User {
-  id           String   @id @default(uuid())
-  email        String   @unique
+  id           String       @id @default(uuid())
+  firstName    String
+  lastName     String
+  email        String       @unique
   passwordHash String
-  role         String   
+  avatar       String
+  role         String
   companyId    String
-  company      Company  @relation(fields: [companyId], references: [id])
-  createdAt    DateTime @default(now())
+  auditTrails  AuditTrail[]
+  status       String?
+  isAdmin      Boolean      @default(false)
+  isVerified   Boolean?     @default(false)
+  company      Company      @relation(fields: [companyId], references: [id])
+  createdAt    DateTime     @default(now())
+
+  tokens Tokens[]
+}
+
+model AuditTrail {
+  id        String   @id @default(uuid())
+  companyId String
+  userId    String
+  action    String
+  entity    String
+  entityId  String
+  before    Json?
+  after     Json?
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id])
+  user    User    @relation(fields: [userId], references: [id])
+}
+
+model CompanyVerification {
+  id          String    @id @default(uuid())
+  companyId   String    @unique
+  company     Company   @relation(fields: [companyId], references: [id])
+  cacNumber   String?
+  tinNumber   String?
+  docType     String?
+  docUrl      String?
+  status      String?
+  reviewNote  String?
+  submittedAt DateTime?
+  verifiedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Tokens {
+  id        String    @id @default(uuid())
+  userId    String
+  email     String
+  code      Int?
+  expiresAt DateTime?
+  createdAt DateTime  @default(now())
+  token     String?
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([email])
 }

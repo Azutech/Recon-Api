@@ -1,9 +1,11 @@
 import { NestFactory } from '@nestjs/core';
 import { Logger } from '@nestjs/common';
 import { NestExpressApplication } from '@nestjs/platform-express';
-
+import { ZodValidationPipe } from 'nestjs-zod';
 import { AppModule } from './app.module';
 import { ConfigService } from '@nestjs/config';
+import { HttpLogger } from './common/middleware/http-logger.middleware';
+import { GlobalExceptionFilter } from './common/response.middleware';
 
 async function bootstrap() {
   const logger = new Logger('Recon-App-V1');
@@ -12,10 +14,12 @@ async function bootstrap() {
   app.setGlobalPrefix('api/v1');
 
   const configService = app.get(ConfigService);
-  app.setGlobalPrefix('api/v1');
-  // app.use(new HttpLogger().use);
-  // app.useGlobalFilters(new GlobalExceptionFilter());
+  app.set('trust proxy', 1); // trust first proxy (nginx, railway, render)
 
+  app.setGlobalPrefix('api/v1');
+  app.use(new HttpLogger().use);
+  app.useGlobalFilters(new GlobalExceptionFilter());
+  app.useGlobalPipes(new ZodValidationPipe());
   app.enableCors({
     origin: '*', // Allow all origins
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],

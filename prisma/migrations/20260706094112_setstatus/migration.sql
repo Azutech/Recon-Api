@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "User" ALTER COLUMN "isVerified" DROP NOT NULL,
+ALTER COLUMN "status" DROP NOT NULL;

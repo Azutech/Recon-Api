@@ -3,6 +3,9 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { ConfigModule } from '@nestjs/config';
 import { PrismaModule } from '../prisma/prisma.module';
+import { UsersModule } from './modules/users/users.module';
+import { CompaniesModule } from './modules/companies/companies.module';
+import { EmailModule } from './email/email.module';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -10,6 +13,9 @@ import { PrismaModule } from '../prisma/prisma.module';
       envFilePath: '.env', // optional, defaults to process.env
     }),
     PrismaModule,
+    UsersModule,
+    CompaniesModule,
+    EmailModule,
   ],
   controllers: [AppController],
   providers: [AppService],
