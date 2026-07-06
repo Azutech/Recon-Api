@@ -5,6 +5,7 @@ import { ConfigModule } from '@nestjs/config';
 import { PrismaModule } from '../prisma/prisma.module';
 import { UsersModule } from './modules/users/users.module';
 import { CompaniesModule } from './modules/companies/companies.module';
+import { EmailModule } from './email/email.module';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -14,6 +15,7 @@ import { CompaniesModule } from './modules/companies/companies.module';
     PrismaModule,
     UsersModule,
     CompaniesModule,
+    EmailModule
   ],
   controllers: [AppController],
   providers: [AppService],

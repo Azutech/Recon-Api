@@ -28,19 +28,4 @@ export class CompaniesController {
       .status(HttpStatus.CREATED)
       .json({ msg: `Company created`, createcompany });
   }
-
-  @Get()
-  findAll() {
-    return this.companiesService.findAll();
-  }
-
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.companiesService.findOne(+id);
-  }
-
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.companiesService.remove(+id);
-  }
 }

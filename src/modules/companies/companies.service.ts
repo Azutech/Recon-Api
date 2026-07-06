@@ -78,16 +78,4 @@ export class CompaniesService {
       });
     } catch (err) {}
   }
-
-  findAll() {
-    return `This action returns all companies`;
-  }
-
-  findOne(id: number) {
-    return `This action returns a #${id} company`;
-  }
-
-  remove(id: number) {
-    return `This action removes a #${id} company`;
-  }
 }
