@@ -6,17 +6,27 @@ import {
   Patch,
   Param,
   Delete,
+  Res,
+  HttpStatus,
 } from '@nestjs/common';
 import { CompaniesService } from './companies.service';
 import { CreateCompanyDto } from './dto/company.dto';
+import { Response } from 'express';
 
 @Controller('companies')
 export class CompaniesController {
   constructor(private readonly companiesService: CompaniesService) {}
 
-  @Post()
-  create(@Body() createCompanyDto: CreateCompanyDto) {
-    return this.companiesService.addCompany(createCompanyDto);
+  @Post('addCompany')
+  async create(
+    @Body() createCompanyDto: CreateCompanyDto,
+    @Res() res: Response,
+  ): Promise<Response> {
+    const createcompany =
+      await this.companiesService.addCompany(createCompanyDto);
+    return res
+      .status(HttpStatus.CREATED)
+      .json({ msg: `Company created`, createcompany });
   }
 
   @Get()

@@ -8,7 +8,9 @@ import { CreateCompanyDto } from './dto/company.dto';
 import { PrismaService } from 'prisma/prisma.service';
 import { UserRepository } from '../users/repository/user.repository';
 import { CompanyRepository } from './repository/company.repository';
-import { UserRoles } from '../users/utils/enum/util.enum';
+import { Status, UserRoles } from '../users/utils/enum/util.enum';
+import { stat } from 'fs';
+import { CompanyStatus } from './utils/enum/util.enum';
 
 @Injectable()
 export class CompaniesService {
@@ -46,22 +48,33 @@ export class CompaniesService {
             companyName: companyName,
             companySize: createCompanyDto.companySize,
             industry: createCompanyDto.industry,
-            // verified: false,
           },
         });
 
-
         const user = await tx.user.create({
-          data : {
+          data: {
             firstName: createCompanyDto.firstName,
             lastName: createCompanyDto.lastName,
             email: createCompanyDto.email,
             passwordHash: createCompanyDto.password,
             companyId: company.id,
             avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(email)}`,
-            role: UserRoles.RWX_USER
-          }
-        })
+            role: UserRoles.RWX_USER,
+            isAdmin: true,
+            status: Status.PENDING,
+          },
+        });
+
+        const companyVerification = await tx.companyVerification.create({
+          data: {
+            companyId: company.id,
+            cacNumber: createCompanyDto.cacNumber,
+            tinNumber: createCompanyDto.tinNumber,
+            docType: createCompanyDto.docType,
+            docUrl: createCompanyDto.docUrl,
+            status: CompanyStatus.PROCESSING,
+          },
+        });
       });
     } catch (err) {}
   }

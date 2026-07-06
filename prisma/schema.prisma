@@ -37,11 +37,11 @@ model User {
   role         String
   companyId    String
   auditTrails  AuditTrail[]
-  status       String
+  status       String?
   isAdmin      Boolean      @default(false)
-  isVerified   Boolean      @default(false)
-  company   Company  @relation(fields: [companyId], references: [id])
-  createdAt DateTime @default(now())
+  isVerified   Boolean?     @default(false)
+  company      Company      @relation(fields: [companyId], references: [id])
+  createdAt    DateTime     @default(now())
 }
 
 model AuditTrail {
@@ -62,13 +62,13 @@ model AuditTrail {
 }
 
 model CompanyVerification {
-  id        String  @id @default(uuid())
-  companyId String  @unique
-  company   Company @relation(fields: [companyId], references: [id])
-  cacNumber String?
-  tinNumber String?
-  docType   String?
-  docUrl    String?
+  id          String    @id @default(uuid())
+  companyId   String    @unique
+  company     Company   @relation(fields: [companyId], references: [id])
+  cacNumber   String?
+  tinNumber   String?
+  docType     String?
+  docUrl      String?
   status      String?
   reviewNote  String?
   submittedAt DateTime?
