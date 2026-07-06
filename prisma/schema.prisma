@@ -42,6 +42,8 @@ model User {
   isVerified   Boolean?     @default(false)
   company      Company      @relation(fields: [companyId], references: [id])
   createdAt    DateTime     @default(now())
+
+  tokens Tokens[]
 }
 
 model AuditTrail {
@@ -77,16 +79,16 @@ model CompanyVerification {
   updatedAt   DateTime  @updatedAt
 }
 
-enum VerificationDocType {
-  CAC_CERTIFICATE
-  CAC_STATUS_REPORT
-  MEMART
-  TIN_CERTIFICATE
-}
+model Tokens {
+  id        String    @id @default(uuid())
+  userId    String
+  email     String
+  code      Int?
+  expiresAt DateTime?
+  createdAt DateTime  @default(now())
+  token     String?
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-enum VerificationStatus {
-  PENDING
-  SUBMITTED
-  VERIFIED
-  REJECTED
+  @@index([userId])
+  @@index([email])
 }

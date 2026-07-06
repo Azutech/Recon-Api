@@ -15,7 +15,7 @@ import { EmailModule } from './email/email.module';
     PrismaModule,
     UsersModule,
     CompaniesModule,
-    EmailModule
+    EmailModule,
   ],
   controllers: [AppController],
   providers: [AppService],
