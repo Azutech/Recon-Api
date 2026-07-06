@@ -9,7 +9,7 @@ import { PrismaService } from 'prisma/prisma.service';
 import { UserRepository } from '../users/repository/user.repository';
 import { CompanyRepository } from './repository/company.repository';
 import { Status, UserRoles } from '../users/utils/enum/util.enum';
-import { stat } from 'fs';
+import { IClientMeta } from '../../common/decorators/client-meta.decorator';
 import { CompanyStatus } from './utils/enum/util.enum';
 
 @Injectable()
@@ -19,7 +19,10 @@ export class CompaniesService {
     private readonly companyRepository: CompanyRepository,
     private readonly userRepository: UserRepository,
   ) {}
-  async addCompany(createCompanyDto: CreateCompanyDto) {
+  async addCompany(
+    createCompanyDto: CreateCompanyDto,
+    clientMeta: IClientMeta,
+  ) {
     const { avatar, companyName, email, password, confirmPassword } =
       createCompanyDto;
 
@@ -75,7 +78,31 @@ export class CompaniesService {
             status: CompanyStatus.PROCESSING,
           },
         });
+
+        await tx.auditTrail.create({
+          data: {
+            companyId: company.id,
+            userId: user.id,
+            action: 'CREATE',
+            entity: 'Company',
+            entityId: company.id,
+            before: null,
+            after: {
+              company: { id: company.id, companyName: company.companyName },
+              user: { id: user.id, email: user.email, role: user.role },
+              verification: { status: companyVerification.status },
+            },
+            ipAddress: clientMeta.ipAddress,
+            userAgent: clientMeta.userAgent,
+          },
+        });
+
+        return { company, user, companyVerification };
       });
-    } catch (err) {}
+
+      return result;
+    } catch (err) {
+      
+    }
   }
 }

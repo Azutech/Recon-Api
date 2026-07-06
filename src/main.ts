@@ -14,6 +14,8 @@ async function bootstrap() {
   app.setGlobalPrefix('api/v1');
 
   const configService = app.get(ConfigService);
+  app.set('trust proxy', 1); // trust first proxy (nginx, railway, render)
+
   app.setGlobalPrefix('api/v1');
   app.use(new HttpLogger().use);
   app.useGlobalFilters(new GlobalExceptionFilter());
