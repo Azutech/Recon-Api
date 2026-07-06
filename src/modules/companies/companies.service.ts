@@ -59,7 +59,7 @@ export class CompaniesService {
             firstName: createCompanyDto.firstName,
             lastName: createCompanyDto.lastName,
             email: createCompanyDto.email,
-            passwordHash: createCompanyDto.password,
+            passwordHash: hashed,
             companyId: company.id,
             avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(email)}`,
             role: UserRoles.RWX_USER,
@@ -102,7 +102,7 @@ export class CompaniesService {
 
       return result;
     } catch (err) {
-      
+
     }
   }
 }
