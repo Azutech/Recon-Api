@@ -5,7 +5,7 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common';
 import { hash } from 'bcrypt';
-import { CreateCompanyDto } from './dto/company.dto';
+import { CreateCompanyDto, CreateInviteDto } from './dto/company.dto';
 import { PrismaService } from 'prisma/prisma.service';
 import { UserRepository } from '../users/repository/user.repository';
 import { CompanyRepository } from './repository/company.repository';
@@ -115,7 +115,9 @@ export class CompaniesService {
     }
   }
 
-  async addUserInvite() {
+  async addUserInvite(createInviteDto: CreateInviteDto, clientMeta: IClientMeta) {
+
     
+
   }
 }
