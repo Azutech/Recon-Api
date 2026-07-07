@@ -121,4 +121,10 @@ const createInviteSchema = z.object({
     
 });
 
-export class CreateInviteDto extends createZodDto(createInviteSchema) {}
+export class CreateInviteDto extends createZodDto(createInviteSchema) {
+  companyId: string;
+  inviterBy: string;
+  role: string;
+  tokenHash: string;
+  expiresAt: Date;
+}
