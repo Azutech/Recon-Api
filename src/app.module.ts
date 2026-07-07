@@ -6,6 +6,7 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { UsersModule } from './modules/users/users.module';
 import { CompaniesModule } from './modules/companies/companies.module';
 import { EmailModule } from './email/email.module';
+import { UserinvitesModule } from './modules/userinvites/userinvites.module';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -16,6 +17,7 @@ import { EmailModule } from './email/email.module';
     UsersModule,
     CompaniesModule,
     EmailModule,
+    UserinvitesModule,
   ],
   controllers: [AppController],
   providers: [AppService],
