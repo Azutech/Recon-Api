@@ -114,4 +114,8 @@ export class CompaniesService {
       );
     }
   }
+
+  async addUserInvite() {
+    
+  }
 }

@@ -102,7 +102,7 @@ model UserInvite {
   email      String
   role       String
   tokenHash  String    @unique
-  expiresAt  DateTime
+  expiresAt  DateTime?
   acceptedAt DateTime?
   createdAt  DateTime  @default(now())
 

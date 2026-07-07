@@ -101,3 +101,24 @@ const blockedDomains = [
   'yopmail.com',
   'burnermail.io',
 ];
+
+
+
+const createInviteSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email('Invalid email address')
+    .refine(
+      (email) => {
+        const domain = email.split('@')[1]?.toLowerCase();
+        return !blockedDomains.includes(domain);
+      },
+      { message: 'Temporary email addresses are not allowed' },
+    ),
+
+    
+});
+
+export class CreateInviteDto extends createZodDto(createInviteSchema) {}
