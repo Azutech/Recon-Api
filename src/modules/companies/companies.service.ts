@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  InternalServerErrorException,
 } from '@nestjs/common';
 import { hash } from 'bcrypt';
 import { CreateCompanyDto } from './dto/company.dto';
@@ -102,7 +103,15 @@ export class CompaniesService {
 
       return result;
     } catch (err) {
-
+      if (
+        err instanceof ConflictException ||
+        err instanceof BadRequestException
+      ) {
+        throw err;
+      }
+      throw new InternalServerErrorException(
+        'Something went wrong, please try again',
+      );
     }
   }
 }
