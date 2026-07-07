@@ -102,8 +102,6 @@ const blockedDomains = [
   'burnermail.io',
 ];
 
-
-
 const createInviteSchema = z.object({
   email: z
     .string()
@@ -117,8 +115,6 @@ const createInviteSchema = z.object({
       },
       { message: 'Temporary email addresses are not allowed' },
     ),
-
-    
 });
 
 export class CreateInviteDto extends createZodDto(createInviteSchema) {

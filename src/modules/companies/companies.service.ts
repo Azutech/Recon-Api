@@ -115,9 +115,8 @@ export class CompaniesService {
     }
   }
 
-  async addUserInvite(createInviteDto: CreateInviteDto, clientMeta: IClientMeta) {
-
-    
-
-  }
+  async addUserInvite(
+    createInviteDto: CreateInviteDto,
+    clientMeta: IClientMeta,
+  ) {}
 }
