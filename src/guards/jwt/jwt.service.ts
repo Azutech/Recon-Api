@@ -9,7 +9,7 @@ import { IJwtPayload } from '../guard.interface';
 // import { IJwtPayload } from '../../../common/interfaces/jwt-payload.interface';
 
 @Injectable()
-export class TokenService {
+export class JwtService {
   private accessjwtSecret;
   private refreshjwtSecret;
 
