@@ -10,9 +10,7 @@ import { MailService } from 'src/email/template/invite.template';
 
 @Injectable()
 export class UsersService {
-
-    constructor(
-   
+  constructor(
     private readonly jwtService: JwtService,
     private readonly companyRepository: CompanyRepository,
     private readonly userRepository: UserRepository,
@@ -20,30 +18,29 @@ export class UsersService {
   ) {}
 
   async login(loginDto: LoginDto, clientMeta: IClientMeta, res: Response) {
-
     const user = await this.userRepository.emailExists(loginDto.email);
-    if(!user) {
-        throw new BadRequestException('User not found');
+    if (!user) {
+      throw new BadRequestException('User not found');
     }
 
-    const isPasswordValid = await compare(loginDto.password, user?.passwordHash);
-    if(!isPasswordValid) {
-        throw new BadRequestException('Invalid password');
+    const isPasswordValid = await compare(
+      loginDto.password,
+      user?.passwordHash,
+    );
+    if (!isPasswordValid) {
+      throw new BadRequestException('Invalid password');
     }
 
     const tokens = await this.jwtService.generateTokens(user);
     // await this.userRepository.updateUser(user.id, { refreshToken: tokens.refreshToken });
 
     res.cookie('refresh_token', tokens.refreshToken, {
-        httpOnly: true,
-        secure: true,
-        sameSite: 'strict',
-        maxAge: 7 * 24 * 60 * 60 * 1000,
+      httpOnly: true,
+      secure: true,
+      sameSite: 'strict',
+      maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
     return { accessToken: tokens.accessToken };
-   
   }
-
-
 }

@@ -38,6 +38,7 @@ model User {
   role         String
   companyId    String
   status       String?
+  refreshToken String?
   isAdmin      Boolean  @default(false)
   isVerified   Boolean? @default(false)
   company      Company  @relation(fields: [companyId], references: [id])

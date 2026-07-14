@@ -22,7 +22,6 @@ export class JwtService {
   }
 
   async signAccessToken(payload: Object): Promise<string> {
-
     const token = jwt.sign(payload, this.accessjwtSecret, {
       expiresIn: this.configService.get('JWT_ACCESS_EXPIRY') || '15m',
     });

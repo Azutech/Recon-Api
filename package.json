@@ -9,7 +9,7 @@
     "build": "nest build",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\" \"prisma/**/*.prisma\"",
     "start": "nest start",
-    "migrate": "npx prisma migrate dev",
+    "migrate": "npx prisma migrate dev --name",
     "migrate:deploy": "npx prisma migrate deploy",
     "generate": "npx prisma generate",
     "start:dev": "nest start --watch",

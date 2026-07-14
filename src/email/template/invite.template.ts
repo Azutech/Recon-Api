@@ -1,5 +1,9 @@
 // src/modules/mail/mail.service.ts
-import { Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+} from '@nestjs/common';
 import * as SendGrid from '@sendgrid/mail';
 
 @Injectable()
