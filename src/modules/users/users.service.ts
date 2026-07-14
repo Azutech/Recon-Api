@@ -37,7 +37,7 @@ export class UsersService {
       companyId: theUser.companyId,
     };
 
-    const tokens = await this.jwtService.generateTokens(theUser);
+    const tokens = await this.jwtService.generateTokens(authTokenParam);
     await this.userRepository.updateUser(theUser.id, {
       refreshToken: tokens.refreshToken,
     });
