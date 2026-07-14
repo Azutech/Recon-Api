@@ -18,29 +18,43 @@ export class UsersService {
   ) {}
 
   async login(loginDto: LoginDto, clientMeta: IClientMeta, res: Response) {
-    const user = await this.userRepository.emailExists(loginDto.email);
-    if (!user) {
+    const theUser = await this.userRepository.emailExists(loginDto.email);
+    if (!theUser) {
       throw new BadRequestException('User not found');
     }
 
     const isPasswordValid = await compare(
       loginDto.password,
-      user?.passwordHash,
+      theUser?.passwordHash,
     );
     if (!isPasswordValid) {
       throw new BadRequestException('Invalid password');
     }
 
-    const tokens = await this.jwtService.generateTokens(user);
-    // await this.userRepository.updateUser(user.id, { refreshToken: tokens.refreshToken });
+    const tokens = await this.jwtService.generateTokens(theUser);
+    await this.userRepository.updateUser(theUser.id, {
+      refreshToken: tokens.refreshToken,
+    });
 
-    res.cookie('refresh_token', tokens.refreshToken, {
+    const authTokenParam = {
+      userId: theUser?.id,
+      role: theUser?.role,
+      companyId: theUser.companyId,
+    };
+
+    const setAccessToken = this.jwtService.signAccessToken(authTokenParam)
+
+    const setRefreshToken = res.cookie('refresh_token', tokens.refreshToken, {
       httpOnly: true,
       secure: true,
       sameSite: 'strict',
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
-    return { accessToken: tokens.accessToken };
+    return { 
+      user: theUser.email,
+      accesstoken: setAccessToken,
+      refreshtoken: setRefreshToken,
+     };
   }
 }

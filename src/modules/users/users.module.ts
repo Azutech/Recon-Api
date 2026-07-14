@@ -10,6 +10,12 @@ import { PrismaService } from 'prisma/prisma.service';
 @Module({
   imports: [CustomJwtModule],
   controllers: [UsersController],
-  providers: [UsersService, UserRepository, CompanyRepository, MailService, PrismaService ],
+  providers: [
+    UsersService,
+    UserRepository,
+    CompanyRepository,
+    MailService,
+    PrismaService,
+  ],
 })
 export class UsersModule {}
