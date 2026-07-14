@@ -1,21 +1,49 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { hash, compare } from 'bcrypt';
+import { Response } from 'express';
 import { LoginDto } from './dto/user.dto';
+import { IClientMeta } from 'src/common/decorators/client-meta.decorator';
+import { JwtService } from 'src/guards/jwt/jwt.service';
+import { UserRepository } from './repository/user.repository';
+import { CompanyRepository } from '../companies/repository/company.repository';
+import { MailService } from 'src/email/template/invite.template';
 
 @Injectable()
 export class UsersService {
-  create(loginDto: LoginDto) {
-    return 'This action adds a new user';
+
+    constructor(
+   
+    private readonly jwtService: JwtService,
+    private readonly companyRepository: CompanyRepository,
+    private readonly userRepository: UserRepository,
+    private readonly mailService: MailService,
+  ) {}
+
+  async login(loginDto: LoginDto, clientMeta: IClientMeta, res: Response) {
+
+    const user = await this.userRepository.emailExists(loginDto.email);
+    if(!user) {
+        throw new BadRequestException('User not found');
+    }
+
+    const isPasswordValid = await compare(loginDto.password, user?.passwordHash);
+    if(!isPasswordValid) {
+        throw new BadRequestException('Invalid password');
+    }
+
+    const tokens = await this.jwtService.generateTokens(user);
+    // await this.userRepository.updateUser(user.id, { refreshToken: tokens.refreshToken });
+
+    res.cookie('refresh_token', tokens.refreshToken, {
+        httpOnly: true,
+        secure: true,
+        sameSite: 'strict',
+        maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+
+    return { accessToken: tokens.accessToken };
+   
   }
 
-  findAll() {
-    return `This action returns all users`;
-  }
 
-  findOne(id: number) {
-    return `This action returns a #${id} user`;
-  }
-
-  remove(id: number) {
-    return `This action removes a #${id} user`;
-  }
 }
