@@ -6,11 +6,31 @@ import {
   Patch,
   Param,
   Delete,
+  Res,
+  HttpStatus,
 } from '@nestjs/common';
 import { UsersService } from './users.service';
-// import { CreateUserDto } from './dto/user.dto';
+import { LoginDto } from './dto/user.dto';
+import { Response } from 'express';
+import {
+  ClientMeta,
+  IClientMeta,
+} from 'src/common/decorators/client-meta.decorator';
 
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
+
+  @Post('login')
+  async userLogin(
+    @Body() loginDto: LoginDto,
+    @Res() res: Response,
+    @ClientMeta() clientMeta: IClientMeta,
+  ): Promise<Response> {
+    const addUser = await this.usersService.login(loginDto, clientMeta, res);
+
+    return res
+      .status(HttpStatus.CREATED)
+      .json({ msg: `User logged in`, addUser });
+  }
 }
