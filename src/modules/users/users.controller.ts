@@ -8,6 +8,7 @@ import {
   Delete,
   Res,
   HttpStatus,
+  UseGuards,
 } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { LoginDto } from './dto/user.dto';
@@ -32,5 +33,20 @@ export class UsersController {
     return res
       .status(HttpStatus.CREATED)
       .json({ msg: `User logged in`, addUser });
+  }
+
+
+    @UseGuards(Jw)
+  @Post('refresh')
+  async refresh(
+    @CurrentUser() user: any,
+    @Res() res: Response,
+  ) {
+    const result = await this.authService.refreshTokens(
+      user.sub,
+      user.refreshToken,
+      res,
+    );
+    return res.status(HttpStatus.OK).json(result);
   }
 }

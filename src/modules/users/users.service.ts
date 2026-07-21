@@ -1,5 +1,5 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
-import { compare } from 'bcrypt';
+import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { hash, compare } from 'bcrypt';
 import { Response } from 'express';
 import { LoginDto } from './dto/user.dto';
 import { IClientMeta } from 'src/common/decorators/client-meta.decorator';
@@ -39,7 +39,7 @@ export class UsersService {
 
     const tokens = await this.jwtService.generateTokens(authTokenParam);
     await this.userRepository.updateUser(theUser.id, {
-      refreshToken: tokens.refreshToken,
+      refreshToken: await hash(tokens.refreshToken, 8),
     });
 
     res.cookie('refresh_token', tokens.refreshToken, {
@@ -55,6 +55,74 @@ export class UsersService {
       user: theUser.email,
       accesstoken: tokens.accessToken,
       // refreshtoken: setRefreshToken,
+    };
+  }
+
+  // ── REFRESH TOKEN ──────────────────────────────────────────────────────
+  async refreshTokens(userId: string, refreshToken: string, res: Response) {
+    const theUser = await this.userRepository.findById(userId);
+
+    if (!theUser || !theUser.refreshToken)
+      throw new UnauthorizedException('Access denied');
+
+    const tokenMatch = await compare(refreshToken, theUser.refreshToken);
+    if (!tokenMatch) throw new UnauthorizedException('Access denied');
+
+
+         const authTokenParam = {
+      userId: theUser?.id,
+      role: theUser?.role,
+      companyId: theUser.companyId,
+    };
+
+    const { accessToken, refreshToken: newRefreshToken } =
+      await this.jwtService.generateTokens(authTokenParam);
+
+  
+
+    await this.userRepository.updateUser(
+      theUser.id,
+     { refreshToken: await hash(newRefreshToken, 8),}
+    );
+
+    res.cookie('refresh_token', newRefreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict',
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+
+    return {
+      success: true,
+      data: { accessToken },
+    };
+  }
+
+  // ── LOGOUT ─────────────────────────────────────────────────────────────
+  async logout(userId: string, clientMeta: IClientMeta, res: Response) {
+    const user = await this.userRepository.findById(userId);
+
+    await this.userRepository.updateUser(userId, null);
+
+    // await this.prisma.auditTrail.create({
+    //   data: {
+    //     companyId: user.companyId,
+    //     userId: user.id,
+    //     action: 'LOGOUT',
+    //     entity: 'User',
+    //     entityId: user.id,
+    //     before: null,
+    //     after: { status: 'logged_out' },
+    //     ipAddress: clientMeta.ipAddress,
+    //     userAgent: clientMeta.userAgent,
+    //   },
+    // });
+
+    res.clearCookie('refresh_token');
+
+    return {
+      success: true,
+      message: 'Logged out successfully',
     };
   }
 }
