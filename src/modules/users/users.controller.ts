@@ -35,13 +35,9 @@ export class UsersController {
       .json({ msg: `User logged in`, addUser });
   }
 
-
-    @UseGuards(Jw)
+  @UseGuards(Jw)
   @Post('refresh')
-  async refresh(
-    @CurrentUser() user: any,
-    @Res() res: Response,
-  ) {
+  async refresh(@CurrentUser() user: any, @Res() res: Response) {
     const result = await this.authService.refreshTokens(
       user.sub,
       user.refreshToken,

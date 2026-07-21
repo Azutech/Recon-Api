@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { hash, compare } from 'bcrypt';
 import { Response } from 'express';
 import { LoginDto } from './dto/user.dto';
@@ -58,6 +62,22 @@ export class UsersService {
     };
   }
 
+
+  async userDashboard (userId: string) {
+
+    const getUser = await this.userRepository.findById(userId)
+
+    const getcompany = await this.companyRepository.findById(getUser.companyId)
+
+    const { passwordHash, ...safeUser } = getUser;
+
+  return {
+    ...safeUser,
+    company: getcompany
+  }
+
+  }
+
   // ── REFRESH TOKEN ──────────────────────────────────────────────────────
   async refreshTokens(userId: string, refreshToken: string, res: Response) {
     const theUser = await this.userRepository.findById(userId);
@@ -68,8 +88,7 @@ export class UsersService {
     const tokenMatch = await compare(refreshToken, theUser.refreshToken);
     if (!tokenMatch) throw new UnauthorizedException('Access denied');
 
-
-         const authTokenParam = {
+    const authTokenParam = {
       userId: theUser?.id,
       role: theUser?.role,
       companyId: theUser.companyId,
@@ -78,12 +97,9 @@ export class UsersService {
     const { accessToken, refreshToken: newRefreshToken } =
       await this.jwtService.generateTokens(authTokenParam);
 
-  
-
-    await this.userRepository.updateUser(
-      theUser.id,
-     { refreshToken: await hash(newRefreshToken, 8),}
-    );
+    await this.userRepository.updateUser(theUser.id, {
+      refreshToken: await hash(newRefreshToken, 8),
+    });
 
     res.cookie('refresh_token', newRefreshToken, {
       httpOnly: true,
