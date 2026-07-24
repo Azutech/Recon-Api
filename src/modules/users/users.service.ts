@@ -53,12 +53,9 @@ export class UsersService {
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
-    // console.log(setRefreshToken)
-
     return {
       user: theUser.email,
       accesstoken: tokens.accessToken,
-      // refreshtoken: setRefreshToken,
     };
   }
 
@@ -115,7 +112,9 @@ export class UsersService {
   async logout(userId: string, clientMeta: IClientMeta, res: Response) {
     const user = await this.userRepository.findById(userId);
 
-    await this.userRepository.updateUser(userId, null);
+    await this.userRepository.updateUser(userId, {
+      refreshToken: null,
+    });
 
     res.clearCookie('refresh_token');
 

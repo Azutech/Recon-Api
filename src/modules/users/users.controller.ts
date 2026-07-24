@@ -20,6 +20,7 @@ import {
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 
 import { JwtRefreshGuard } from 'src/guards/jwt/jwt-refresh.guard';
+import { JwtAuthGuard } from 'src/guards/jwt/jwt.guard';
 
 @Controller('users')
 export class UsersController {
@@ -46,6 +47,17 @@ export class UsersController {
       user.refreshToken,
       res,
     );
+    return res.status(HttpStatus.OK).json(result);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('logout')
+  async logout(
+    @CurrentUser() user: any,
+    @Res() res: Response,
+    @ClientMeta() clientMeta: IClientMeta,
+  ): Promise<Response> {
+    const result = await this.usersService.logout(user.sub, clientMeta, res);
     return res.status(HttpStatus.OK).json(result);
   }
 }
