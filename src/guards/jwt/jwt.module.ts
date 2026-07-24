@@ -6,9 +6,7 @@ import { JwtAuthGuard } from './jwt.guard';
 import { JwtRefreshGuard } from './jwt-refresh.guard';
 
 @Module({
-  imports: [
-    JwtModule.register({}),
-  ],
+  imports: [JwtModule.register({})],
   providers: [JwtService, JwtAuthGuard, JwtRefreshGuard],
   exports: [JwtService, JwtAuthGuard, JwtRefreshGuard],
 })

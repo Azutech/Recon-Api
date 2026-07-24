@@ -62,20 +62,17 @@ export class UsersService {
     };
   }
 
+  async userDashboard(userId: string) {
+    const getUser = await this.userRepository.findById(userId);
 
-  async userDashboard (userId: string) {
-
-    const getUser = await this.userRepository.findById(userId)
-
-    const getcompany = await this.companyRepository.findById(getUser.companyId)
+    const getcompany = await this.companyRepository.findById(getUser.companyId);
 
     const { passwordHash, ...safeUser } = getUser;
 
-  return {
-    ...safeUser,
-    company: getcompany
-  }
-
+    return {
+      ...safeUser,
+      company: getcompany,
+    };
   }
 
   // ── REFRESH TOKEN ──────────────────────────────────────────────────────
@@ -103,7 +100,7 @@ export class UsersService {
 
     res.cookie('refresh_token', newRefreshToken, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      secure: process.env.NODE_ENV === 'development',
       sameSite: 'strict',
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });

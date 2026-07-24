@@ -2,6 +2,8 @@ import { NestFactory } from '@nestjs/core';
 import { Logger } from '@nestjs/common';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { ZodValidationPipe } from 'nestjs-zod';
+// import cookieParser from 'cookie-parser';
+const cookieParser = require('cookie-parser');
 import { AppModule } from './app.module';
 import { ConfigService } from '@nestjs/config';
 import { HttpLogger } from './common/middleware/http-logger.middleware';
@@ -15,6 +17,7 @@ async function bootstrap() {
 
   const configService = app.get(ConfigService);
   app.set('trust proxy', 1); // trust first proxy (nginx, railway, render)
+  app.use(cookieParser()); // ← must be before anything else
 
   app.setGlobalPrefix('api/v1');
   app.use(new HttpLogger().use);

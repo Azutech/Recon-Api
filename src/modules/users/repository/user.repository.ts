@@ -19,7 +19,7 @@ export class UserRepository {
   }
 
   async findById(id: string): Promise<User> | null {
-    const user = await this.prisma.user.findUnique({
+    const user = await this.prisma.user.findFirst({
       where: { id },
     });
     return user;
