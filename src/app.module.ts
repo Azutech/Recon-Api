@@ -7,6 +7,7 @@ import { UsersModule } from './modules/users/users.module';
 import { CompaniesModule } from './modules/companies/companies.module';
 import { EmailModule } from './email/email.module';
 import { UserinvitesModule } from './modules/userinvites/userinvites.module';
+import { AuditTrailModule } from './modules/audit-trail/audit-trail.module';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -18,6 +19,7 @@ import { UserinvitesModule } from './modules/userinvites/userinvites.module';
     CompaniesModule,
     EmailModule,
     UserinvitesModule,
+    AuditTrailModule,
   ],
   controllers: [AppController],
   providers: [AppService],

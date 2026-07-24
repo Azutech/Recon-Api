@@ -19,6 +19,7 @@ export class UsersService {
     private readonly companyRepository: CompanyRepository,
     private readonly userRepository: UserRepository,
     private readonly mailService: MailService,
+    // private readonly 
   ) {}
 
   async login(loginDto: LoginDto, clientMeta: IClientMeta, res: Response) {
@@ -35,13 +36,13 @@ export class UsersService {
       throw new BadRequestException('Invalid password');
     }
 
-    const authTokenParam = {
-      userId: theUser?.id,
-      role: theUser?.role,
+    const tokens = await this.jwtService.generateTokens({
+      id: theUser.id,
+      email: theUser.email,
       companyId: theUser.companyId,
-    };
-
-    const tokens = await this.jwtService.generateTokens(authTokenParam);
+      role: theUser.role,
+      isAdmin: theUser.isAdmin,
+    });
     await this.userRepository.updateUser(theUser.id, {
       refreshToken: await hash(tokens.refreshToken, 8),
     });
@@ -82,14 +83,14 @@ export class UsersService {
     const tokenMatch = await compare(refreshToken, theUser.refreshToken);
     if (!tokenMatch) throw new UnauthorizedException('Access denied');
 
-    const authTokenParam = {
-      userId: theUser?.id,
-      role: theUser?.role,
-      companyId: theUser.companyId,
-    };
-
     const { accessToken, refreshToken: newRefreshToken } =
-      await this.jwtService.generateTokens(authTokenParam);
+      await this.jwtService.generateTokens({
+        id: theUser.id,
+        email: theUser.email,
+        companyId: theUser.companyId,
+        role: theUser.role,
+        isAdmin: theUser.isAdmin,
+      });
 
     await this.userRepository.updateUser(theUser.id, {
       refreshToken: await hash(newRefreshToken, 8),
@@ -97,7 +98,7 @@ export class UsersService {
 
     res.cookie('refresh_token', newRefreshToken, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'development',
+      secure: process.env.NODE_ENV === 'production',
       sameSite: 'strict',
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
