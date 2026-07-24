@@ -2,12 +2,14 @@
 import { Module, Global } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { JwtService } from './jwt.service';
+import { JwtAuthGuard } from './jwt.guard';
+import { JwtRefreshGuard } from './jwt-refresh.guard';
 
 @Module({
   imports: [
-    JwtModule.register({}), // secrets handled per method in JWTService
+    JwtModule.register({}),
   ],
-  providers: [JwtService],
-  exports: [JwtService],
+  providers: [JwtService, JwtAuthGuard, JwtRefreshGuard],
+  exports: [JwtService, JwtAuthGuard, JwtRefreshGuard],
 })
 export class CustomJwtModule {}

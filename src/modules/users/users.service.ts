@@ -120,20 +120,6 @@ export class UsersService {
 
     await this.userRepository.updateUser(userId, null);
 
-    // await this.prisma.auditTrail.create({
-    //   data: {
-    //     companyId: user.companyId,
-    //     userId: user.id,
-    //     action: 'LOGOUT',
-    //     entity: 'User',
-    //     entityId: user.id,
-    //     before: null,
-    //     after: { status: 'logged_out' },
-    //     ipAddress: clientMeta.ipAddress,
-    //     userAgent: clientMeta.userAgent,
-    //   },
-    // });
-
     res.clearCookie('refresh_token');
 
     return {

@@ -17,6 +17,9 @@ import {
   ClientMeta,
   IClientMeta,
 } from 'src/common/decorators/client-meta.decorator';
+import { CurrentUser } from 'src/common/decorators/current-user.decorator';
+
+import { JwtRefreshGuard } from 'src/guards/jwt/jwt-refresh.guard';
 
 @Controller('users')
 export class UsersController {
@@ -35,10 +38,10 @@ export class UsersController {
       .json({ msg: `User logged in`, addUser });
   }
 
-  @UseGuards(Jw)
+  @UseGuards(JwtRefreshGuard)
   @Post('refresh')
   async refresh(@CurrentUser() user: any, @Res() res: Response) {
-    const result = await this.authService.refreshTokens(
+    const result = await this.usersService.refreshTokens(
       user.sub,
       user.refreshToken,
       res,
