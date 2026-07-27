@@ -11,6 +11,7 @@ import { JwtService } from 'src/guards/jwt/jwt.service';
 import { UserRepository } from './repository/user.repository';
 import { CompanyRepository } from '../companies/repository/company.repository';
 import { MailService } from 'src/email/template/invite.template';
+import { AuditRepository } from '../audit-trail/repository/audit-trail.repository';
 
 @Injectable()
 export class UsersService {
@@ -19,7 +20,7 @@ export class UsersService {
     private readonly companyRepository: CompanyRepository,
     private readonly userRepository: UserRepository,
     private readonly mailService: MailService,
-    // private readonly
+    private readonly auditRepository: AuditRepository,
   ) {}
 
   async login(loginDto: LoginDto, clientMeta: IClientMeta, res: Response) {
@@ -115,6 +116,16 @@ export class UsersService {
 
     await this.userRepository.updateUser(userId, {
       refreshToken: null,
+    });
+
+    await this.auditRepository.create({
+      companyId: user.companyId,
+      userId: user.id,
+      action: user.companyId,
+      entity: `User logged out`,
+      entityId: null,
+      ipAddress: clientMeta.ipAddress,
+      userAgent: clientMeta.userAgent,
     });
 
     res.clearCookie('refresh_token');

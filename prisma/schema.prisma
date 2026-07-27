@@ -61,7 +61,6 @@ model AuditTrail {
   ipAddress String?
   userAgent String?
   createdAt DateTime @default(now())
-
   company Company @relation(fields: [companyId], references: [id])
   user    User    @relation(fields: [userId], references: [id])
 }
