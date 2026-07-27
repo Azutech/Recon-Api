@@ -19,7 +19,7 @@ export class UsersService {
     private readonly companyRepository: CompanyRepository,
     private readonly userRepository: UserRepository,
     private readonly mailService: MailService,
-    // private readonly 
+    // private readonly
   ) {}
 
   async login(loginDto: LoginDto, clientMeta: IClientMeta, res: Response) {

@@ -10,15 +10,4 @@ export class AuditRepository {
   async create(data: Prisma.AuditTrailCreateInput) {
     return await this.prisma.auditTrail.create({ data });
   }
-  async findName(companyName: string) {
-    return await this.prisma.company.findFirst({
-      where: { companyName },
-    });
-  }
-
-  async findById(id: string) {
-    return await this.prisma.company.findUnique({
-      where: { id },
-    });
-  }
 }
