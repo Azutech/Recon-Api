@@ -16,7 +16,7 @@ export class CompanyRepository {
   }
 
   async findById(id: string) {
-    return await this.prisma.company.findUnique({
+    return await this.prisma.company.findFirst({
       where: { id },
     });
   }

@@ -1,17 +1,21 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
+import { randomBytes, createHash } from 'crypto';
 import { hash, compare } from 'bcrypt';
 import { Response } from 'express';
-import { LoginDto } from './dto/user.dto';
+import { InviteUserDto, LoginDto } from './dto/user.dto';
 import { IClientMeta } from 'src/common/decorators/client-meta.decorator';
 import { JwtService } from 'src/guards/jwt/jwt.service';
 import { UserRepository } from './repository/user.repository';
 import { CompanyRepository } from '../companies/repository/company.repository';
 import { MailService } from 'src/email/template/invite.template';
 import { AuditRepository } from '../audit-trail/repository/audit-trail.repository';
+import { UserinvitesRepository } from '../userinvites/repository/userinvites.repository';
+import { UserRoles } from './utils/enum/util.enum';
 
 @Injectable()
 export class UsersService {
@@ -21,6 +25,7 @@ export class UsersService {
     private readonly userRepository: UserRepository,
     private readonly mailService: MailService,
     private readonly auditRepository: AuditRepository,
+    private readonly userinvitesRepository: UserinvitesRepository,
   ) {}
 
   async login(loginDto: LoginDto, clientMeta: IClientMeta, res: Response) {
@@ -133,6 +138,62 @@ export class UsersService {
     return {
       success: true,
       message: 'Logged out successfully',
+    };
+  }
+
+  // ── INVITE USER ────────────────────────────────────────────────────────
+  async inviteUser(
+    dto: InviteUserDto,
+    inviterId: string,
+    companyId: string,
+    clientMeta: IClientMeta,
+  ) {
+    const inviter = await this.userRepository.findById(inviterId);
+
+    // check existing user
+    const existingUser = await this.userRepository.emailExists(dto.email);
+    if (existingUser)
+      throw new ConflictException('User with this email already exists');
+
+    // generate token
+    const rawToken = randomBytes(32).toString('hex');
+    const tokenHash = createHash('sha256').update(rawToken).digest('hex');
+
+    await this.userinvitesRepository.addUserInvite({
+      companyId: inviter.companyId,
+      invitedBy: inviterId,
+      email: dto.email,
+      role: dto.role ?? UserRoles.RWX_USER,
+      tokenHash,
+      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24hrs
+    });
+
+    const findCompany = await this.companyRepository.findById(
+      inviter.companyId,
+    );
+
+    await this.mailService.sendInvite(
+      dto.email,
+      `${inviter.firstName} ${inviter.lastName}`,
+      findCompany.companyName,
+      rawToken, // send raw, store hashed
+    );
+
+    await this.auditRepository.create({
+      companyId,
+      userId: inviterId,
+      action: 'INVITE_USER',
+      entity: 'UserInvite',
+      entityId: dto.email,
+      before: null,
+      after: { email: dto.email, role: dto.role },
+      ipAddress: clientMeta.ipAddress,
+      userAgent: clientMeta.userAgent,
+    });
+
+    return {
+      success: true,
+      message: `Invite sent to ${dto.email}`,
     };
   }
 }
