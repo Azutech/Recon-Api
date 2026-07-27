@@ -7,7 +7,7 @@ import {
 import { randomBytes, createHash } from 'crypto';
 import { hash, compare } from 'bcrypt';
 import { Response } from 'express';
-import { InviteUserDto, LoginDto } from './dto/user.dto';
+import { AcceptInviteDto, InviteUserDto, LoginDto } from './dto/user.dto';
 import { IClientMeta } from 'src/common/decorators/client-meta.decorator';
 import { JwtService } from 'src/guards/jwt/jwt.service';
 import { UserRepository } from './repository/user.repository';
@@ -15,12 +15,14 @@ import { CompanyRepository } from '../companies/repository/company.repository';
 import { MailService } from 'src/email/template/invite.template';
 import { AuditRepository } from '../audit-trail/repository/audit-trail.repository';
 import { UserinvitesRepository } from '../userinvites/repository/userinvites.repository';
-import { UserRoles } from './utils/enum/util.enum';
+import { Status, UserRoles } from './utils/enum/util.enum';
+import { PrismaService } from 'prisma/prisma.service';
 
 @Injectable()
 export class UsersService {
   constructor(
     private readonly jwtService: JwtService,
+    private readonly prisma: PrismaService,
     private readonly companyRepository: CompanyRepository,
     private readonly userRepository: UserRepository,
     private readonly mailService: MailService,
@@ -194,6 +196,85 @@ export class UsersService {
     return {
       success: true,
       message: `Invite sent to ${dto.email}`,
+    };
+  }
+
+  // ── ACCEPT INVITE ──────────────────────────────────────────────────────
+  async acceptInvite(dto: AcceptInviteDto, clientMeta: IClientMeta) {
+    const tokenHash = createHash('sha256').update(dto.token).digest('hex');
+
+    // const invite = await this.prisma.userInvite.findFirst({
+    //   where: {
+    //     tokenHash,
+    //     acceptedAt: null,
+    //     expiresAt: { gt: new Date() },
+    //   },
+    // });
+
+    // if (!invite) throw new BadRequestException('Invite link is invalid or has expired');
+
+    const invite = await this.userinvitesRepository.findToken(tokenHash);
+    if (!invite) {
+      throw new BadRequestException('Invite link is invalid');
+    }
+
+
+    //    const invite = await this.userinvitesRepository.findToken(tokenHash);
+    // if (!invite) {
+    //   throw new BadRequestException('Invite link is invalid');
+    // }
+
+    // if (dto.password !== dto.confirmPassword) {
+    //   throw new BadRequestException('Password does not match');
+    // }
+
+    const hashed = await hash(dto.password, 8);
+
+    const result = await this.prisma.$transaction(async (tx) => {
+      const user = await tx.user.create({
+        data: {
+          firstName: dto.firstName,
+          lastName: dto.lastName,
+          email: invite.email,
+          passwordHash: hashed,
+          companyId: invite.companyId,
+          avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(invite.email)}`,
+          role: invite.role,
+          isAdmin: false,
+          status: Status.ACTIVE,
+        },
+      });
+
+      await tx.userInvite.update({
+        where: { id: invite.id },
+        data: { acceptedAt: new Date() },
+      });
+
+      await tx.auditTrail.create({
+        data: {
+          companyId: invite.companyId,
+          userId: user.id,
+          action: 'ACCEPT_INVITE',
+          entity: 'User',
+          entityId: user.id,
+          before: null,
+          after: { email: user.email, role: user.role },
+          ipAddress: clientMeta.ipAddress,
+          userAgent: clientMeta.userAgent,
+        },
+      });
+
+      return user;
+    });
+
+    return {
+      success: true,
+      message: 'Account created successfully. You can now log in.',
+      data: {
+        email: result.email,
+        firstName: result.firstName,
+        lastName: result.lastName,
+      },
     };
   }
 }

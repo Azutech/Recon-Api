@@ -21,4 +21,10 @@ export class UserinvitesRepository {
       where: { email },
     });
   }
+
+  async findToken(tokenHash: string) {
+    return this.prisma.userInvite.findFirst({
+      where: { tokenHash },
+    });
+  }
 }
