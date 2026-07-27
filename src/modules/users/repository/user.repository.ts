@@ -7,7 +7,7 @@ import { User } from '../../../../generated/prisma/client';
 export class UserRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async addUser(data: Prisma.UserCreateInput) {
+  async addUser(data: Prisma.UserUncheckedCreateInput) {
     return this.prisma.user.create({ data });
   }
 
