@@ -32,4 +32,62 @@ export class UploadService {
     });
     console.log(this.s3Client.config.credentials);
   }
+
+  async uploadFile(
+    file: any,
+    options?: {
+      folder?: 'invoices' | 'transactions' | 'documents';
+      customFilename?: string;
+      metadata?: Record<string, string>;
+    },
+  ): Promise<{ url: string; key: string; size: number; hash?: string }> {
+    try {
+      // Add validation at the start
+      if (!file || !file.buffer) {
+        throw new Error('Invalid file: buffer is required');
+      }
+
+      const buffer = Buffer.isBuffer(file.buffer) ? file.buffer : file.buffer;
+      const originalName = file.originalname;
+      const mimeType = file.mimetype;
+
+      // Generate unique filename
+      const fileExtension = originalName?.split('.').pop() || 'bin';
+      const uniqueFilename =
+        options?.customFilename || `${uuidv4()}.${fileExtension}`;
+      const folder = options?.folder || 'uploads';
+      const key = `${folder}/${uniqueFilename}`;
+
+      // Generate hash for document integrity
+      const crypto = require('crypto');
+      const hash = crypto.createHash('sha256').update(buffer).digest('hex');
+
+      const upload = new Upload({
+        client: this.s3Client,
+        params: {
+          Bucket: this.bucket,
+          Key: key,
+          Body: buffer,
+          ContentType: mimeType,
+          Metadata: options?.metadata,
+        },
+      });
+
+      await upload.done();
+
+      const url = `${this.configService.get('B2_ENDPOINT')}/${this.bucket}/${key}`;
+
+      this.logger.log(`File uploaded: ${key}`);
+
+      return {
+        url,
+        key,
+        size: buffer.length,
+        hash,
+      };
+    } catch (error) {
+      this.logger.error('Upload failed', error);
+      throw error;
+    }
+  }
 }
