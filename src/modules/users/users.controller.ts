@@ -47,7 +47,11 @@ export class UsersController {
     @ClientMeta() clientMeta: IClientMeta,
     @Res() res: Response,
   ) {
-    const result = await this.usersService.inviteUser(dto, user.sub, clientMeta);
+    const result = await this.usersService.inviteUser(
+      dto,
+      user.sub,
+      clientMeta,
+    );
     return res.status(HttpStatus.CREATED).json(result);
   }
 
@@ -72,7 +76,7 @@ export class UsersController {
     return res.status(HttpStatus.OK).json(result);
   }
 
-    @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @Get('me')
   async dashboard(@CurrentUser() user: any, @Res() res: Response) {
     const result = await this.usersService.userDashboard(user.sub);
