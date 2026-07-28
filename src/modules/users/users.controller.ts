@@ -72,6 +72,15 @@ export class UsersController {
     return res.status(HttpStatus.OK).json(result);
   }
 
+    @UseGuards(JwtAuthGuard)
+  @Get('me')
+  async dashboard(@CurrentUser() user: any, @Res() res: Response) {
+    const result = await this.usersService.userDashboard(user.sub);
+    return res
+      .status(HttpStatus.OK)
+      .json({ msg: `User Dsahboard viewed`, result });
+  }
+
   @UseGuards(JwtAuthGuard)
   @Post('logout')
   async logout(
