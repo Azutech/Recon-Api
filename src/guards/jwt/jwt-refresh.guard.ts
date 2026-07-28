@@ -13,10 +13,6 @@ export class JwtRefreshGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest();
 
-    // console.log('NODE_ENV:', process.env.NODE_ENV);
-    // console.log('All cookies:', request.cookies);
-    // console.log('Cookie header:', request.headers.cookie);
-
     const refreshToken = request.cookies?.refresh_token;
 
     try {

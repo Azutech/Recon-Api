@@ -11,7 +11,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { UsersService } from './users.service';
-import { LoginDto } from './dto/user.dto';
+import { AcceptInviteDto, InviteUserDto, LoginDto } from './dto/user.dto';
 import { Response } from 'express';
 import {
   ClientMeta,
@@ -37,6 +37,28 @@ export class UsersController {
     return res
       .status(HttpStatus.CREATED)
       .json({ msg: `User logged in`, addUser });
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('invite')
+  async inviteUser(
+    @Body() dto: InviteUserDto,
+    @CurrentUser() user: any,
+    @ClientMeta() clientMeta: IClientMeta,
+    @Res() res: Response,
+  ) {
+    const result = await this.usersService.inviteUser(dto, user.sub, clientMeta);
+    return res.status(HttpStatus.CREATED).json(result);
+  }
+
+  @Post('accept-invite')
+  async acceptInvite(
+    @Body() dto: AcceptInviteDto,
+    @ClientMeta() clientMeta: IClientMeta,
+    @Res() res: Response,
+  ) {
+    const result = await this.usersService.acceptInvite(dto, clientMeta);
+    return res.status(HttpStatus.CREATED).json(result);
   }
 
   @UseGuards(JwtRefreshGuard)

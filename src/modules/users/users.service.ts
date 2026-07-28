@@ -148,7 +148,6 @@ export class UsersService {
   async inviteUser(
     dto: InviteUserDto,
     inviterId: string,
-    companyId: string,
     clientMeta: IClientMeta,
   ) {
     const inviter = await this.userRepository.findById(inviterId);
@@ -183,7 +182,7 @@ export class UsersService {
     );
 
     await this.auditRepository.create({
-      companyId,
+      companyId: inviter.companyId,
       userId: inviterId,
       action: 'INVITE_USER',
       entity: 'UserInvite',
