@@ -36,6 +36,7 @@
     "bcrypt": "^6.0.0",
     "cookie-parser": "^1.4.7",
     "crypto-js": "^4.2.0",
+    "date-fns": "^4.4.0",
     "nestjs-zod": "^5.4.0",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",

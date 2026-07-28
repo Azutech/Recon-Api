@@ -7,6 +7,7 @@ import {
 import { randomBytes, createHash } from 'crypto';
 import { hash, compare } from 'bcrypt';
 import { Response } from 'express';
+import { isAfter, isBefore, format } from 'date-fns';
 import { AcceptInviteDto, InviteUserDto, LoginDto } from './dto/user.dto';
 import { IClientMeta } from 'src/common/decorators/client-meta.decorator';
 import { JwtService } from 'src/guards/jwt/jwt.service';
@@ -217,6 +218,14 @@ export class UsersService {
     if (!invite) {
       throw new BadRequestException('Invite link is invalid');
     }
+
+    const now = new Date();
+const isExpired = isBefore(invite.expiresAt, now);
+if (isExpired) {
+  throw new BadRequestException(
+    `Invite link expired on ${format(invite.expiresAt, 'MMM dd, yyyy hh:mm a')}`,
+  );
+}
 
 
     //    const invite = await this.userinvitesRepository.findToken(tokenHash);
