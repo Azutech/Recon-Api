@@ -85,9 +85,9 @@ export class UploadService {
         size: buffer.length,
         hash,
       };
-    } catch (error) {
-      this.logger.error('Upload failed', error);
-      throw error;
+    } catch (err: any) {
+      this.logger.error('Backblaze upload failed', err);
+      throw new InternalServerErrorException('File upload failed');
     }
   }
 }
