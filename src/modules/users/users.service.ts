@@ -204,38 +204,22 @@ export class UsersService {
   async acceptInvite(dto: AcceptInviteDto, clientMeta: IClientMeta) {
     const tokenHash = createHash('sha256').update(dto.token).digest('hex');
 
-    // const invite = await this.prisma.userInvite.findFirst({
-    //   where: {
-    //     tokenHash,
-    //     acceptedAt: null,
-    //     expiresAt: { gt: new Date() },
-    //   },
-    // });
-
-    // if (!invite) throw new BadRequestException('Invite link is invalid or has expired');
-
     const invite = await this.userinvitesRepository.findToken(tokenHash);
     if (!invite) {
       throw new BadRequestException('Invite link is invalid');
     }
 
     const now = new Date();
-const isExpired = isBefore(invite.expiresAt, now);
-if (isExpired) {
-  throw new BadRequestException(
-    `Invite link expired on ${format(invite.expiresAt, 'MMM dd, yyyy hh:mm a')}`,
-  );
-}
+    const isExpired = isBefore(invite.expiresAt, now);
+    if (isExpired) {
+      throw new BadRequestException(
+        `Invite link expired on ${format(invite.expiresAt, 'MMM dd, yyyy hh:mm a')}`,
+      );
+    }
 
-
-    //    const invite = await this.userinvitesRepository.findToken(tokenHash);
-    // if (!invite) {
-    //   throw new BadRequestException('Invite link is invalid');
-    // }
-
-    // if (dto.password !== dto.confirmPassword) {
-    //   throw new BadRequestException('Password does not match');
-    // }
+    if (dto.password !== dto.confirmPassword) {
+      throw new BadRequestException('Password does not match');
+    }
 
     const hashed = await hash(dto.password, 8);
 
