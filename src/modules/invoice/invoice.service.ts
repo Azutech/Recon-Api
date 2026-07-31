@@ -14,19 +14,99 @@ import { isAfter, parseISO } from 'date-fns';
 
 @Injectable()
 export class InvoiceService {
-  create(createInvoiceDto: CreateInvoiceDto) {
-    return 'This action adds a new invoice';
+  constructor(
+    private readonly invoiceRepository: InvoiceRepository,
+    private readonly uploadService: UploadService,
+    private readonly csvParserService: CsvParserService,
+    private readonly auditRepository: AuditRepository,
+  ) {}
+  // create(createInvoiceDto: CreateInvoiceDto) {
+  //   return 'This action adds a new invoice';
+  // }
+
+  async create(
+    dto: CreateInvoiceDto,
+    companyId: string,
+    userId: string,
+    clientMeta: IClientMeta,
+  ) {
+    const existing = await this.invoiceRepository.findByReference(
+      dto.reference,
+      companyId,
+    );
+
+    if (existing) {
+      throw new ConflictException(
+        `Invoice with reference ${dto.reference} already exists`,
+      );
+    }
+
+    const invoice = await this.invoiceRepository.create({
+      companyId,
+      vendorName: dto.vendorName,
+      reference: dto.reference,
+      amount: dto.amount,
+      currency: dto.currency ?? 'NGN',
+      dueDate: new Date(dto.dueDate),
+      status: 'PENDING',
+    });
+
+    await this.auditRepository.create({
+      companyId,
+      userId,
+      action: 'CREATE',
+      entity: 'Invoice',
+      entityId: invoice.id,
+      before: null,
+      after: { reference: invoice.reference, amount: invoice.amount },
+      ipAddress: clientMeta.ipAddress,
+      userAgent: clientMeta.userAgent,
+    });
+
+    return invoice;
   }
 
-  findAll() {
-    return `This action returns all invoice`;
+  // ── FIND ALL ───────────────────────────────────────────────────────────
+  async findAll(companyId: string, status?: string) {
+    const allInvoices = await this.invoiceRepository.findAll(companyId, status);
+
+    if (allInvoices.length === 0) {
+      return [];
+    }
+
+    return allInvoices;
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} invoice`;
+  // ── FIND ONE ───────────────────────────────────────────────────────────
+  async findOne(id: string, companyId: string) {
+    const invoice = await this.invoiceRepository.findOne(id, companyId);
+    if (!invoice) throw new NotFoundException('Invoice not found');
+    return invoice;
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} invoice`;
+  // ── DELETE ─────────────────────────────────────────────────────────────
+  async delete(
+    id: string,
+    companyId: string,
+    userId: string,
+    clientMeta: IClientMeta,
+  ) {
+    const invoice = await this.findOne(id, companyId);
+
+    await this.invoiceRepository.delete(id, companyId);
+
+    await this.auditRepository.create({
+      companyId,
+      userId,
+      action: 'DELETE',
+      entity: 'Invoice',
+      entityId: id,
+      before: { reference: invoice.reference, amount: invoice.amount },
+      after: null,
+      ipAddress: clientMeta.ipAddress,
+      userAgent: clientMeta.userAgent,
+    });
+
+    return { message: 'Invoice deleted successfully' };
   }
 }

@@ -37,10 +37,7 @@ export class InvoiceRepository {
     });
   }
 
-  async updateStatus(
-    id: string,
-    status: string,
-  ) {
+  async updateStatus(id: string, status: string) {
     return this.prisma.invoice.update({
       where: { id },
       data: { status: status as any },

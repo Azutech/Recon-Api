@@ -1,6 +1,5 @@
 // src/modules/upload/csv-parser.service.ts
 
-
 /// <reference types="multer" />
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { parse } from 'csv-parse';
@@ -59,7 +58,7 @@ export class CsvParserService {
       stream
         .pipe(
           parse({
-            columns: true,        // use first row as headers
+            columns: true, // use first row as headers
             skip_empty_lines: true,
             trim: true,
           }),
