@@ -1,0 +1,55 @@
+// src/modules/invoices/repository/invoice.repository.ts
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../../../../prisma/prisma.service';
+import { Prisma } from '../../../../generated/prisma/client';
+
+@Injectable()
+export class InvoiceRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async create(data: Prisma.InvoiceUncheckedCreateInput) {
+    return this.prisma.invoice.create({ data });
+  }
+
+  async createMany(data: Prisma.InvoiceUncheckedCreateInput[]) {
+    return this.prisma.invoice.createManyAndReturn({ data });
+  }
+
+  async findAll(companyId: string, status?: string) {
+    return this.prisma.invoice.findMany({
+      where: {
+        companyId,
+        ...(status && { status: status as any }),
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async findOne(id: string, companyId: string) {
+    return this.prisma.invoice.findFirst({
+      where: { id, companyId },
+    });
+  }
+
+  async findByReference(reference: string, companyId: string) {
+    return this.prisma.invoice.findFirst({
+      where: { reference, companyId },
+    });
+  }
+
+  async updateStatus(
+    id: string,
+    status: string,
+  ) {
+    return this.prisma.invoice.update({
+      where: { id },
+      data: { status: status as any },
+    });
+  }
+
+  async delete(id: string, companyId: string) {
+    return this.prisma.invoice.deleteMany({
+      where: { id, companyId },
+    });
+  }
+}
