@@ -39,29 +39,29 @@ export class InvoiceService {
       );
     }
 
-    // const invoice = await this.invoiceRepository.create({
-    //   companyId,
-    //   vendorName: dto.vendorName,
-    //   reference: dto.reference,
-    //   amount: dto.amount,
-    //   currency: dto.currency ?? 'NGN',
-    //   dueDate: new Date(dto.dueDate),
-    //   status: 'PENDING',
-    // });
+    const invoice = await this.invoiceRepository.create({
+      companyId,
+      vendorName: dto.vendorName,
+      reference: dto.reference,
+      amount: dto.amount,
+      currency: dto.currency ?? 'NGN',
+      dueDate: new Date(dto.dueDate),
+      category: dto.category,
+    });
 
-    // await this.auditRepository.create({
-    //   companyId,
-    //   userId,
-    //   action: 'CREATE',
-    //   entity: 'Invoice',
-    //   entityId: invoice.id,
-    //   before: null,
-    //   after: { reference: invoice.reference, amount: invoice.amount },
-    //   ipAddress: clientMeta.ipAddress,
-    //   userAgent: clientMeta.userAgent,
-    // });
+    await this.auditRepository.create({
+      companyId,
+      userId,
+      action: 'CREATE',
+      entity: 'Invoice',
+      entityId: invoice.id,
+      before: null,
+      after: { reference: invoice.reference, amount: invoice.amount, category: invoice.category },
+      ipAddress: clientMeta.ipAddress,
+      userAgent: clientMeta.userAgent,
+    });
 
-    // return invoice;
+    return invoice;
   }
 
   // ── FIND ALL ───────────────────────────────────────────────────────────
@@ -99,7 +99,7 @@ export class InvoiceService {
       action: 'DELETE',
       entity: 'Invoice',
       entityId: id,
-      before: { reference: invoice.reference, amount: invoice.amount },
+      before: { reference: invoice.reference, amount: invoice.amount, category: invoice.category },
       after: null,
       ipAddress: clientMeta.ipAddress,
       userAgent: clientMeta.userAgent,
