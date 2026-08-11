@@ -13,7 +13,6 @@ import { IClientMeta } from '../../common/decorators/client-meta.decorator';
 import { isAfter, parseISO, format } from 'date-fns';
 import { UserRepository } from '../users/repository/user.repository';
 
-
 @Injectable()
 export class InvoiceService {
   constructor(
@@ -83,7 +82,6 @@ export class InvoiceService {
     userId: string,
     clientMeta: IClientMeta,
   ) {
-
     const user = await this.userRepository.findById(userId);
     if (!user) {
       throw new NotFoundException('User not found');
@@ -130,14 +128,14 @@ export class InvoiceService {
         category: row.category,
         amount: parseFloat(row.amount),
         currency: row.currency ?? 'NGN',
-        dueDate: new Date(row.dueDate), 
+        dueDate: new Date(row.dueDate),
       })),
     );
 
     await this.auditRepository.create({
       companyId: user.companyId,
       userId,
-      action: 'CSV_UPLOAD', 
+      action: 'CSV_UPLOAD',
       entity: 'Invoice',
       entityId: key,
       before: null,
@@ -162,14 +160,30 @@ export class InvoiceService {
   }
 
   // ── FIND ALL ───────────────────────────────────────────────────────────
-  async findAll(companyId: string, status?: string) {
-    const allInvoices = await this.invoiceRepository.findAll(companyId, status);
+  async findAll(companyId: string, page = 1, limit = 10, status?: string) {
+    const currentPage = Math.max(1, Number(page) || 1);
+    const pageSize = Math.min(100, Math.max(1, Number(limit) || 10));
 
-    if (allInvoices.length === 0) {
-      return [];
-    }
+    const { invoices, total } = await this.invoiceRepository.findAll(
+      companyId,
+      currentPage,
+      pageSize,
+      status,
+    );
 
-    return allInvoices;
+    const totalPages = Math.ceil(total / pageSize);
+
+    return {
+      data: invoices,
+      pagination: {
+        page: currentPage,
+        limit: pageSize,
+        total,
+        totalPages,
+        hasNextPage: currentPage < totalPages,
+        hasPreviousPage: currentPage > 1,
+      },
+    };
   }
 
   // ── FIND ONE ───────────────────────────────────────────────────────────

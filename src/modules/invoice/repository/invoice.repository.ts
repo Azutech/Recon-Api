@@ -15,16 +15,6 @@ export class InvoiceRepository {
     return this.prisma.invoice.createManyAndReturn({ data });
   }
 
-  async findAll(companyId: string, status?: string) {
-    return this.prisma.invoice.findMany({
-      where: {
-        companyId,
-        ...(status && { status: status as any }),
-      },
-      orderBy: { createdAt: 'desc' },
-    });
-  }
-
   async findOne(id: string, companyId: string) {
     return this.prisma.invoice.findFirst({
       where: { id, companyId },
@@ -57,5 +47,39 @@ export class InvoiceRepository {
     return this.prisma.invoice.deleteMany({
       where: { id, companyId },
     });
+  }
+
+  async findAll(
+    companyId: string,
+    page: number,
+    limit: number,
+    status?: string,
+  ) {
+    const skip = (page - 1) * limit;
+
+    const where = {
+      companyId,
+      ...(status && { status: status as any }),
+    };
+
+    const [invoices, total] = await Promise.all([
+      this.prisma.invoice.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: {
+          createdAt: 'desc',
+        },
+      }),
+
+      this.prisma.invoice.count({
+        where,
+      }),
+    ]);
+
+    return {
+      invoices,
+      total,
+    };
   }
 }

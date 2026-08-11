@@ -12,6 +12,7 @@ import {
   HttpStatus,
   UseInterceptors,
   UploadedFile,
+  Query,
 } from '@nestjs/common';
 import { InvoiceService } from './invoice.service';
 import { CreateInvoiceDto } from './dto/invoice.dto';
@@ -24,8 +25,7 @@ import {
 } from '../../common/decorators/client-meta.decorator';
 import { csvMulterConfig } from '../../upload/common/config.multer';
 import { FileInterceptor } from '@nestjs/platform-express';
-csvMulterConfig
-
+csvMulterConfig;
 
 @Controller('invoice')
 export class InvoiceController {
@@ -50,13 +50,11 @@ export class InvoiceController {
       .json({ message: 'Invoice created successfully', invoice });
   }
 
-
   @UseGuards(JwtAuthGuard)
   @Post('uploadInvoices')
   @UseInterceptors(FileInterceptor('file', csvMulterConfig))
   async uploadCsv(
     @UploadedFile() file: Express.Multer.File,
-    // @CompanyId() companyId: string,
     @CurrentUser() user: any,
     @ClientMeta() clientMeta: IClientMeta,
     @Res() res: Response,
@@ -71,5 +69,21 @@ export class InvoiceController {
       message: `${result.created} invoices imported, ${result.skipped} duplicates skipped`,
       data: result,
     });
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('allInvoices')
+  async findAll(
+    @CurrentUser() user: any,
+    @Query('page') page = '1',
+    @Query('limit') limit = '10',
+    @Query('status') status?: string,
+  ) {
+    return this.invoiceService.findAll(
+      user.companyId,
+      Number(page),
+      Number(limit),
+      status,
+    );
   }
 }
