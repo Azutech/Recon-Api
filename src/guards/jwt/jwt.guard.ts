@@ -24,7 +24,7 @@ export class JwtAuthGuard implements CanActivate {
       }
 
       const accessToken = authHeader.split(' ')[1];
-      const decoded = this.jwtService.verifyAccessToken(accessToken);
+      const decoded = await this.jwtService.verifyAccessToken(accessToken);
       request.user = decoded;
 
       return true;

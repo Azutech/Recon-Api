@@ -8,6 +8,8 @@ import { CompaniesModule } from './modules/companies/companies.module';
 import { EmailModule } from './email/email.module';
 import { UserinvitesModule } from './modules/userinvites/userinvites.module';
 import { AuditTrailModule } from './modules/audit-trail/audit-trail.module';
+import { UploadModule } from './upload/upload.module';
+import { InvoiceModule } from './modules/invoice/invoice.module';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -20,6 +22,8 @@ import { AuditTrailModule } from './modules/audit-trail/audit-trail.module';
     EmailModule,
     UserinvitesModule,
     AuditTrailModule,
+    UploadModule,
+    InvoiceModule,
   ],
   controllers: [AppController],
   providers: [AppService],
