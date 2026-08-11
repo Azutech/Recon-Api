@@ -24,6 +24,12 @@ export class UserRepository {
     });
     return user;
   }
+  async findByIdCompanyId(id: string, companyId: string): Promise<User> | null {
+    const user = await this.prisma.user.findFirst({
+      where: { id, companyId },
+    });
+    return user;
+  }
 
   async updateUser(id: string, data: Partial<User>): Promise<User> {
     return this.prisma.user.update({

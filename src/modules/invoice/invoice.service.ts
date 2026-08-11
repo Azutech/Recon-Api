@@ -11,6 +11,7 @@ import { AuditRepository } from '../audit-trail/repository/audit-trail.repositor
 import { CreateInvoiceDto } from './dto/invoice.dto';
 import { IClientMeta } from '../../common/decorators/client-meta.decorator';
 import { isAfter, parseISO, format } from 'date-fns';
+import { UserRepository } from '../users/repository/user.repository';
 
 @Injectable()
 export class InvoiceService {
@@ -19,6 +20,7 @@ export class InvoiceService {
     private readonly uploadService: UploadService,
     private readonly csvParserService: CsvParserService,
     private readonly auditRepository: AuditRepository,
+    private readonly userRepository: UserRepository,
   ) {}
 
   async createInvoice(
@@ -27,6 +29,15 @@ export class InvoiceService {
     userId: string,
     clientMeta: IClientMeta,
   ) {
+
+    const user = await this.userRepository.findByIdCompanyId(userId, companyId);
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    if (user.role !== 'ADMIN') {
+      throw new BadRequestException('Only admins can create invoices');
+    }
     const existing = await this.invoiceRepository.findByReference(
       dto.reference,
       companyId,

@@ -7,6 +7,7 @@ import { CsvParserService } from 'src/upload/csv-parser.service';
 import { AuditRepository } from '../audit-trail/repository/audit-trail.repository';
 import { PrismaService } from 'prisma/prisma.service';
 import { CustomJwtModule } from 'src/guards/jwt/jwt.module';
+import { UserRepository } from '../users/repository/user.repository';
 
 @Module({
     imports: [CustomJwtModule],
@@ -18,6 +19,7 @@ import { CustomJwtModule } from 'src/guards/jwt/jwt.module';
     CsvParserService,
     AuditRepository,
     PrismaService,
+    UserRepository
   ],
 })
 export class InvoiceModule {}

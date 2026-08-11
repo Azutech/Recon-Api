@@ -6,7 +6,7 @@ import { z } from 'zod';
 
 const CreateInvoiceSchema = z.object({
   vendorName: z.string().trim().min(2, 'Vendor name is required'),
-  category: z.enum(['Light', 'Medium sized', 'Heavy appliances']).optional(),
+  category: z.enum(['Procurement', 'Freight', 'Taxes & Levies', 'Other']).optional(),
   amount: z
     .string()
     .or(z.number())
@@ -19,5 +19,5 @@ const CreateInvoiceSchema = z.object({
 });
 
 export class CreateInvoiceDto extends createZodDto(CreateInvoiceSchema) {
-  reference: string; // Optional reference field
+  reference: string; 
 }
