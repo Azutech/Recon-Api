@@ -25,15 +25,15 @@ export class InvoiceController {
   @UseGuards(JwtAuthGuard)
   @Post('addInvoice')
   async create(
-    @CurrentUser() req: any,
+    @CurrentUser() user: any,
     @Res() res: Response,
     @Body() createInvoiceDto: CreateInvoiceDto,
        @ClientMeta() clientMeta: IClientMeta,
   ) {
     const invoice = await this.invoiceService.createInvoice(
       createInvoiceDto,
-      req.user.companyId,
-      req.user.id,
+      user.companyId,
+      user.id,
       clientMeta
     );
     return res

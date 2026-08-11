@@ -34,10 +34,6 @@ export class InvoiceService {
     if (!user) {
       throw new NotFoundException('User not found');
     }
-
-    if (user.role !== 'ADMIN') {
-      throw new BadRequestException('Only admins can create invoices');
-    }
     const existing = await this.invoiceRepository.findByReference(
       dto.reference,
       companyId,
@@ -64,7 +60,7 @@ export class InvoiceService {
 
     await this.auditRepository.create({
       companyId,
-      userId,
+      userId: user.id,
       action: 'CREATE',
       entity: 'Invoice',
       entityId: invoice.id,
