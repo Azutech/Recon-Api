@@ -78,7 +78,7 @@ export class InvoiceController {
     @Res() res: Response,
   ) {
     const invoice = await this.invoiceService.findOne(id);
-    return res.status(HttpStatus.OK).json({ invoice });
+    return res.status(HttpStatus.OK).json({ msg: 'Invoice found', invoice });
   }
 
   @UseGuards(JwtAuthGuard)
