@@ -21,8 +21,7 @@ export class InvoiceService {
     private readonly auditRepository: AuditRepository,
   ) {}
 
-
-  async create(
+  async createInvoice(
     dto: CreateInvoiceDto,
     companyId: string,
     userId: string,
@@ -56,7 +55,11 @@ export class InvoiceService {
       entity: 'Invoice',
       entityId: invoice.id,
       before: null,
-      after: { reference: invoice.reference, amount: invoice.amount, category: invoice.category },
+      after: {
+        reference: invoice.reference,
+        amount: invoice.amount,
+        category: invoice.category,
+      },
       ipAddress: clientMeta.ipAddress,
       userAgent: clientMeta.userAgent,
     });
@@ -99,7 +102,11 @@ export class InvoiceService {
       action: 'DELETE',
       entity: 'Invoice',
       entityId: id,
-      before: { reference: invoice.reference, amount: invoice.amount, category: invoice.category },
+      before: {
+        reference: invoice.reference,
+        amount: invoice.amount,
+        category: invoice.category,
+      },
       after: null,
       ipAddress: clientMeta.ipAddress,
       userAgent: clientMeta.userAgent,
