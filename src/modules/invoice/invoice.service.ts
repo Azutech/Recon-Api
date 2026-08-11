@@ -160,7 +160,13 @@ export class InvoiceService {
   }
 
   // ── FIND ALL ───────────────────────────────────────────────────────────
-  async findAll(companyId: string, page = 1, limit = 10, status?: string) {
+  async findAll(
+    companyId: string,
+    page = 1,
+    limit = 10,
+    status?: string,
+    search?: string,
+  ) {
     const currentPage = Math.max(1, Number(page) || 1);
     const pageSize = Math.min(100, Math.max(1, Number(limit) || 10));
 
@@ -169,6 +175,7 @@ export class InvoiceService {
       currentPage,
       pageSize,
       status,
+      search,
     );
 
     const totalPages = Math.ceil(total / pageSize);

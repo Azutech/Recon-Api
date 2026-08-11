@@ -78,12 +78,14 @@ export class InvoiceController {
     @Query('page') page = '1',
     @Query('limit') limit = '10',
     @Query('status') status?: string,
+    @Query('search') search?: string,
   ) {
     return this.invoiceService.findAll(
       user.companyId,
       Number(page),
       Number(limit),
       status,
+      search,
     );
   }
 }

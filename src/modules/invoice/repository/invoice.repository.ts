@@ -54,12 +54,45 @@ export class InvoiceRepository {
     page: number,
     limit: number,
     status?: string,
+    search?: string,
   ) {
     const skip = (page - 1) * limit;
 
     const where = {
       companyId,
-      ...(status && { status: status as any }),
+
+      ...(status && {
+        status: status as any,
+      }),
+
+      ...(search && {
+        OR: [
+          {
+            vendorName: {
+              contains: search,
+              mode: 'insensitive' as const,
+            },
+          },
+          {
+            reference: {
+              contains: search,
+              mode: 'insensitive' as const,
+            },
+          },
+          {
+            category: {
+              contains: search,
+              mode: 'insensitive' as const,
+            },
+          },
+          {
+            currency: {
+              contains: search,
+              mode: 'insensitive' as const,
+            },
+          },
+        ],
+      }),
     };
 
     const [invoices, total] = await Promise.all([
