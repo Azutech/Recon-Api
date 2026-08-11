@@ -23,7 +23,7 @@ export class InvoiceController {
   constructor(private readonly invoiceService: InvoiceService) {}
 
   @UseGuards(JwtAuthGuard)
-  @Post()
+  @Post('addInvoice')
   async create(
     @CurrentUser() req: any,
     @Res() res: Response,

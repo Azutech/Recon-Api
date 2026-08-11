@@ -6,7 +6,6 @@ import { z } from 'zod';
 
 const CreateInvoiceSchema = z.object({
   vendorName: z.string().trim().min(2, 'Vendor name is required'),
-  reference: z.string().trim().min(1, 'Reference is required'),
   category: z.enum(['Light', 'Medium sized', 'Heavy appliances']).optional(),
   amount: z
     .string()
@@ -19,4 +18,6 @@ const CreateInvoiceSchema = z.object({
     .refine((val) => !isNaN(Date.parse(val)), 'Invalid due date'),
 });
 
-export class CreateInvoiceDto extends createZodDto(CreateInvoiceSchema) {}
+export class CreateInvoiceDto extends createZodDto(CreateInvoiceSchema) {
+  reference: string; // Optional reference field
+}

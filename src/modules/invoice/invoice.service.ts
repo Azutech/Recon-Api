@@ -10,7 +10,7 @@ import { CsvParserService } from '../../upload/csv-parser.service';
 import { AuditRepository } from '../audit-trail/repository/audit-trail.repository';
 import { CreateInvoiceDto } from './dto/invoice.dto';
 import { IClientMeta } from '../../common/decorators/client-meta.decorator';
-import { isAfter, parseISO } from 'date-fns';
+import { isAfter, parseISO, format } from 'date-fns';
 
 @Injectable()
 export class InvoiceService {
@@ -38,10 +38,13 @@ export class InvoiceService {
       );
     }
 
+      const reference = await this.generateInvoiceReference(companyId);
+
+
     const invoice = await this.invoiceRepository.create({
       companyId,
       vendorName: dto.vendorName,
-      reference: dto.reference,
+      reference,
       amount: dto.amount,
       currency: dto.currency ?? 'NGN',
       dueDate: new Date(dto.dueDate),
@@ -114,4 +117,23 @@ export class InvoiceService {
 
     return { message: 'Invoice deleted successfully' };
   }
+
+  // ── REFERENCE GENERATION ───────────────────────────────────────────────
+  private async generateInvoiceReference(companyId: string) {
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+    const endOfDay = new Date();
+    endOfDay.setHours(23, 59, 59, 999);
+
+    const count = await this.invoiceRepository.countByDateRange(
+      companyId,
+      startOfDay,
+      endOfDay,
+    );
+
+    const datePart = format(new Date(), 'yyyy-MM-dd');
+
+    return `${datePart}-${String(count + 1).padStart(3, '0')}`;
+  }
 }
+

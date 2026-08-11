@@ -37,6 +37,15 @@ export class InvoiceRepository {
     });
   }
 
+  async countByDateRange(companyId: string, start: Date, end: Date) {
+    return this.prisma.invoice.count({
+      where: {
+        companyId,
+        createdAt: { gte: start, lte: end },
+      },
+    });
+  }
+
   async updateStatus(id: string, status: string) {
     return this.prisma.invoice.update({
       where: { id },
