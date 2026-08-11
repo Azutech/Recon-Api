@@ -13,6 +13,7 @@ import { IClientMeta } from '../../common/decorators/client-meta.decorator';
 import { isAfter, parseISO, format } from 'date-fns';
 import { UserRepository } from '../users/repository/user.repository';
 
+
 @Injectable()
 export class InvoiceService {
   constructor(
@@ -78,10 +79,15 @@ export class InvoiceService {
   // ── UPLOAD CSV ─────────────────────────────────────────────────────────
   async uploadCsv(
     file: Express.Multer.File,
-    companyId: string,
+    // companyId: string,
     userId: string,
     clientMeta: IClientMeta,
   ) {
+
+    const user = await this.userRepository.findById(userId);
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
     const rows = await this.csvParserService.parseInvoiceCsv(file);
 
     if (rows.length === 0) {
@@ -106,7 +112,7 @@ export class InvoiceService {
       rows.map(async (row) => {
         const exists = await this.invoiceRepository.findByReference(
           row.reference,
-          companyId,
+          user.companyId,
         );
         if (exists) {
           duplicates.push(row.reference);
@@ -118,20 +124,20 @@ export class InvoiceService {
 
     const created = await this.invoiceRepository.createMany(
       valid.map((row) => ({
-        companyId,
+        companyId: user.companyId,
         vendorName: row.vendorName,
         reference: row.reference,
         category: row.category,
         amount: parseFloat(row.amount),
         currency: row.currency ?? 'NGN',
-        dueDate: new Date(row.dueDate),
+        dueDate: new Date(row.dueDate), 
       })),
     );
 
     await this.auditRepository.create({
-      companyId,
+      companyId: user.companyId,
       userId,
-      action: 'CSV_UPLOAD',
+      action: 'CSV_UPLOAD', 
       entity: 'Invoice',
       entityId: key,
       before: null,
@@ -218,6 +224,6 @@ export class InvoiceService {
 
     const datePart = format(new Date(), 'yyyy-MM-dd');
 
-    return `${datePart}-${String(count + 1).padStart(3, '0')}`;
+    return `INV-${datePart}-${String(count + 1).padStart(3, '0')}`;
   }
 }

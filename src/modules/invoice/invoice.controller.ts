@@ -10,16 +10,22 @@ import {
   Res,
   Req,
   HttpStatus,
+  UseInterceptors,
+  UploadedFile,
 } from '@nestjs/common';
 import { InvoiceService } from './invoice.service';
 import { CreateInvoiceDto } from './dto/invoice.dto';
-import { JwtAuthGuard } from 'src/guards/jwt/jwt.guard';
+import { JwtAuthGuard } from '../../guards/jwt/jwt.guard';
 import { Response } from 'express';
-import { CurrentUser } from 'src/common/decorators/current-user.decorator';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import {
   ClientMeta,
   IClientMeta,
-} from 'src/common/decorators/client-meta.decorator';
+} from '../../common/decorators/client-meta.decorator';
+import { csvMulterConfig } from '../../upload/common/config.multer';
+import { FileInterceptor } from '@nestjs/platform-express';
+csvMulterConfig
+
 
 @Controller('invoice')
 export class InvoiceController {
@@ -42,5 +48,28 @@ export class InvoiceController {
     return res
       .status(HttpStatus.CREATED)
       .json({ message: 'Invoice created successfully', invoice });
+  }
+
+
+  @UseGuards(JwtAuthGuard)
+  @Post('uploadInvoices')
+  @UseInterceptors(FileInterceptor('file', csvMulterConfig))
+  async uploadCsv(
+    @UploadedFile() file: Express.Multer.File,
+    // @CompanyId() companyId: string,
+    @CurrentUser() user: any,
+    @ClientMeta() clientMeta: IClientMeta,
+    @Res() res: Response,
+  ) {
+    const result = await this.invoiceService.uploadCsv(
+      file,
+      user.sub,
+      clientMeta,
+    );
+    return res.status(HttpStatus.CREATED).json({
+      success: true,
+      message: `${result.created} invoices imported, ${result.skipped} duplicates skipped`,
+      data: result,
+    });
   }
 }
