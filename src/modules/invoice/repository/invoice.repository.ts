@@ -15,9 +15,9 @@ export class InvoiceRepository {
     return this.prisma.invoice.createManyAndReturn({ data });
   }
 
-  async findOne(id: string, companyId: string) {
+  async findOne(id: string,) {
     return this.prisma.invoice.findFirst({
-      where: { id, companyId },
+      where: { id },
     });
   }
 

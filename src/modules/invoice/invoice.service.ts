@@ -194,8 +194,8 @@ export class InvoiceService {
   }
 
   // ── FIND ONE ───────────────────────────────────────────────────────────
-  async findOne(id: string, companyId: string) {
-    const invoice = await this.invoiceRepository.findOne(id, companyId);
+  async findOne(id: string) {
+    const invoice = await this.invoiceRepository.findOne(id);
     if (!invoice) throw new NotFoundException('Invoice not found');
     return invoice;
   }
@@ -207,7 +207,7 @@ export class InvoiceService {
     userId: string,
     clientMeta: IClientMeta,
   ) {
-    const invoice = await this.findOne(id, companyId);
+    const invoice = await this.findOne(id);
 
     await this.invoiceRepository.delete(id, companyId);
 

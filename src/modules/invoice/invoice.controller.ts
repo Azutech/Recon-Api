@@ -72,20 +72,32 @@ export class InvoiceController {
   }
 
   @UseGuards(JwtAuthGuard)
+  @Get('findInvoice')
+  async findOne(
+    @Query('id') id: string,
+    @Res() res: Response,
+  ) {
+    const invoice = await this.invoiceService.findOne(id);
+    return res.status(HttpStatus.OK).json({ invoice });
+  }
+
+  @UseGuards(JwtAuthGuard)
   @Get('allInvoices')
   async findAll(
     @CurrentUser() user: any,
+    @Res() res: Response,
     @Query('page') page = '1',
     @Query('limit') limit = '10',
     @Query('status') status?: string,
     @Query('search') search?: string,
   ) {
-    return this.invoiceService.findAll(
+    const invoices = await this.invoiceService.findAll(
       user.companyId,
       Number(page),
       Number(limit),
       status,
       search,
     );
+    return res.status(HttpStatus.OK).json({ invoices });
   }
 }
