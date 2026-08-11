@@ -10,7 +10,7 @@ import { CustomJwtModule } from 'src/guards/jwt/jwt.module';
 import { UserRepository } from '../users/repository/user.repository';
 
 @Module({
-    imports: [CustomJwtModule],
+  imports: [CustomJwtModule],
   controllers: [InvoiceController],
   providers: [
     InvoiceService,
@@ -19,7 +19,7 @@ import { UserRepository } from '../users/repository/user.repository';
     CsvParserService,
     AuditRepository,
     PrismaService,
-    UserRepository
+    UserRepository,
   ],
 })
 export class InvoiceModule {}

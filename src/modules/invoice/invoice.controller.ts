@@ -16,7 +16,10 @@ import { CreateInvoiceDto } from './dto/invoice.dto';
 import { JwtAuthGuard } from 'src/guards/jwt/jwt.guard';
 import { Response } from 'express';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
-import { ClientMeta, IClientMeta } from 'src/common/decorators/client-meta.decorator';
+import {
+  ClientMeta,
+  IClientMeta,
+} from 'src/common/decorators/client-meta.decorator';
 
 @Controller('invoice')
 export class InvoiceController {
@@ -28,13 +31,13 @@ export class InvoiceController {
     @CurrentUser() user: any,
     @Res() res: Response,
     @Body() createInvoiceDto: CreateInvoiceDto,
-       @ClientMeta() clientMeta: IClientMeta,
+    @ClientMeta() clientMeta: IClientMeta,
   ) {
     const invoice = await this.invoiceService.createInvoice(
       createInvoiceDto,
       user.companyId,
       user.id,
-      clientMeta
+      clientMeta,
     );
     return res
       .status(HttpStatus.CREATED)

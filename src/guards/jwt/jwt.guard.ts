@@ -27,7 +27,6 @@ export class JwtAuthGuard implements CanActivate {
       const decoded = await this.jwtService.verifyAccessToken(accessToken);
       request.user = decoded;
 
-
       console.log('Decoded JWT payload:', decoded);
 
       return true;

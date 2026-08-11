@@ -11,6 +11,7 @@ export interface ParsedInvoiceRow {
   amount: string;
   currency: string;
   dueDate: string;
+  category: string;
 }
 
 export interface ParsedTransactionRow {
@@ -28,6 +29,7 @@ export class CsvParserService {
   ): Promise<ParsedInvoiceRow[]> {
     const requiredColumns = [
       'vendorName',
+      'category',
       'reference',
       'amount',
       'currency',

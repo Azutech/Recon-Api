@@ -29,7 +29,6 @@ export class InvoiceService {
     userId: string,
     clientMeta: IClientMeta,
   ) {
-
     const user = await this.userRepository.findByIdCompanyId(userId, companyId);
     if (!user) {
       throw new NotFoundException('User not found');
@@ -45,8 +44,7 @@ export class InvoiceService {
       );
     }
 
-      const reference = await this.generateInvoiceReference(companyId);
-
+    const reference = await this.generateInvoiceReference(companyId);
 
     const invoice = await this.invoiceRepository.create({
       companyId,
@@ -75,6 +73,86 @@ export class InvoiceService {
     });
 
     return invoice;
+  }
+
+  // ── UPLOAD CSV ─────────────────────────────────────────────────────────
+  async uploadCsv(
+    file: Express.Multer.File,
+    companyId: string,
+    userId: string,
+    clientMeta: IClientMeta,
+  ) {
+    const rows = await this.csvParserService.parseInvoiceCsv(file);
+
+    if (rows.length === 0) {
+      throw new BadRequestException('CSV file is empty');
+    }
+
+    if (rows.length > 1000) {
+      throw new BadRequestException('CSV cannot exceed 1000 rows per upload');
+    }
+
+    // upload raw file to Backblaze for audit trail
+    const { url, key } = await this.uploadService.uploadFile(file, {
+      folder: 'invoices',
+    });
+
+    // deduplicate against existing references
+    const incoming = rows.map((r) => r.reference);
+    const duplicates: string[] = [];
+    const valid: typeof rows = [];
+
+    await Promise.all(
+      rows.map(async (row) => {
+        const exists = await this.invoiceRepository.findByReference(
+          row.reference,
+          companyId,
+        );
+        if (exists) {
+          duplicates.push(row.reference);
+        } else {
+          valid.push(row);
+        }
+      }),
+    );
+
+    const created = await this.invoiceRepository.createMany(
+      valid.map((row) => ({
+        companyId,
+        vendorName: row.vendorName,
+        reference: row.reference,
+        category: row.category,
+        amount: parseFloat(row.amount),
+        currency: row.currency ?? 'NGN',
+        dueDate: new Date(row.dueDate),
+      })),
+    );
+
+    await this.auditRepository.create({
+      companyId,
+      userId,
+      action: 'CSV_UPLOAD',
+      entity: 'Invoice',
+      entityId: key,
+      before: null,
+      after: {
+        fileUrl: url,
+        totalRows: rows.length,
+        created: created.length,
+        duplicatesSkipped: duplicates.length,
+        duplicateReferences: duplicates,
+      },
+      ipAddress: clientMeta.ipAddress,
+      userAgent: clientMeta.userAgent,
+    });
+
+    return {
+      total: rows.length,
+      created: created.length,
+      skipped: duplicates.length,
+      duplicateReferences: duplicates,
+      fileUrl: url,
+    };
   }
 
   // ── FIND ALL ───────────────────────────────────────────────────────────
@@ -143,4 +221,3 @@ export class InvoiceService {
     return `${datePart}-${String(count + 1).padStart(3, '0')}`;
   }
 }
-
