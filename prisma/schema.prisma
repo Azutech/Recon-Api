@@ -26,8 +26,8 @@ model Company {
   auditTrails         AuditTrail[]
   userInvite          UserInvite[]
   CompanyVerification CompanyVerification?
-  invoices            Invoice[] 
-  transactions        Transaction[] 
+  invoices            Invoice[]
+  transactions        Transaction[]
   reconciliations     ReconciliationResult[]
 }
 

@@ -5,9 +5,11 @@ import {
   Logger,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { S3Client, DeleteObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client } from '@aws-sdk/client-s3';
 import { Upload } from '@aws-sdk/lib-storage';
 import { v4 as uuidv4 } from 'uuid';
+import { Readable } from 'stream';
+
 
 @Injectable()
 export class UploadService {
@@ -17,15 +19,15 @@ export class UploadService {
   private readonly endpoint: string;
 
   constructor(private configService: ConfigService) {
-    this.bucket = this.configService.get('BACKBLAZE_BUCKET_NAME');
-    this.endpoint = this.configService.get('BACKBLAZE_ENDPOINT');
+    this.bucket = this.configService.get('B2_BUCKET_NAME');
+    this.endpoint = this.configService.get('B2_ENDPOINT');
 
     this.s3Client = new S3Client({
       endpoint: this.endpoint,
-      region: this.configService.get('BACKBLAZE_REGION'),
+      region: this.configService.get('B2_REGION'),
       credentials: {
-        accessKeyId: this.configService.get('BACKBLAZE_KEY_ID'),
-        secretAccessKey: this.configService.get('BACKBLAZE_APP_KEY'),
+        accessKeyId: this.configService.get('B2_KEY_ID'),
+        secretAccessKey: this.configService.get('B2_APPLICATION_KEY'),
       },
       forcePathStyle: true,
     });
@@ -33,63 +35,147 @@ export class UploadService {
     this.logger.log('Backblaze S3 client initialized');
   }
 
-  async uploadFile(
-    file: Express.Multer.File,
-    options?: {
-      folder?: 'invoices' | 'transactions' | 'documents';
-      customFilename?: string;
-    },
-  ): Promise<{ url: string; key: string; size: number }> {
-    try {
-      if (!file?.buffer || !Buffer.isBuffer(file.buffer)) {
-        throw new BadRequestException('File buffer is invalid');
-      }
 
-      const fileExtension = file.originalname.split('.').pop() || 'bin';
-      const uniqueFilename = options?.customFilename || `${uuidv4()}.${fileExtension}`;
-      const folder = options?.folder || 'uploads';
-      const key = `${folder}/${uniqueFilename}`;
 
-      this.logger.log(`Uploading file to Backblaze: ${key}`);
 
-      const upload = new Upload({
-        client: this.s3Client,
-        params: {
-          Bucket: this.bucket,
-          Key: key,
-          Body: file.buffer,
-          ContentType: file.mimetype,
-        },
-      });
+  // import { Readable } from 'stream';
 
-      await upload.done();
-
-      const url = `${this.endpoint}/${this.bucket}/${key}`;
-
-      this.logger.log(`File uploaded successfully: ${key}`);
-
-      return { url, key, size: file.size };
-    } catch (err: any) {
-      this.logger.error('Backblaze upload failed', {
-        message: err.message,
-        code: err.Code,
-        statusCode: err.$metadata?.httpStatusCode,
-      });
-      throw new InternalServerErrorException('File upload failed');
+async uploadFile(
+  file: Express.Multer.File,
+  options?: {
+    folder?: 'invoices' | 'transactions' | 'documents';
+    customFilename?: string;
+  },
+): Promise<{
+  url: string;
+  key: string;
+  size: number;
+}> {
+  try {
+    if (!file?.buffer) {
+      throw new BadRequestException('No file provided');
     }
-  }
 
-  async deleteFile(key: string): Promise<void> {
-    try {
-      await this.s3Client.send(
-        new DeleteObjectCommand({
-          Bucket: this.bucket,
-          Key: key,
-        }),
-      );
-      this.logger.log(`File deleted: ${key}`);
-    } catch (err: any) {
-      this.logger.error('Backblaze delete failed', err);
+    if (!Buffer.isBuffer(file.buffer)) {
+      throw new BadRequestException('File buffer is invalid');
     }
+
+    if (file.buffer.length === 0) {
+      throw new BadRequestException('File is empty');
+    }
+
+    const extension =
+      file.originalname.split('.').pop()?.toLowerCase() || 'bin';
+    const filename = options?.customFilename || `${uuidv4()}.${extension}`;
+    const folder = options?.folder || 'documents';
+    const key = `${folder}/${filename}`;
+
+    this.logger.log(`Uploading file: ${key} (${file.buffer.length} bytes)`);
+
+    // Wrap buffer in readable stream
+    const stream = Readable.from(file.buffer);
+
+    const upload = new Upload({
+      client: this.s3Client,
+      params: {
+        Bucket: this.bucket,
+        Key: key,
+        Body: stream,  // ← use stream instead of buffer
+        ContentType: file.mimetype || 'application/octet-stream',
+      },
+    });
+
+    await upload.done();
+
+    const url = `${this.endpoint}/${this.bucket}/${key}`;
+
+    this.logger.log(`File uploaded successfully: ${key}`);
+
+    return {
+      url,
+      key,
+      size: file.buffer.length,
+    };
+  } catch (error: any) {
+    this.logger.error('Backblaze upload failed', {
+      message: error.message,
+      code: error.Code,
+      name: error.name,
+    });
+
+    if (error instanceof BadRequestException) {
+      throw error;
+    }
+
+    throw new InternalServerErrorException('File upload failed');
   }
+}
+  // async uploadFile(
+  //   file: Express.Multer.File,
+  //   options?: {
+  //     folder?: 'invoices' | 'transactions' | 'documents';
+  //     customFilename?: string;
+  //   },
+  // ): Promise<{
+  //   url: string;
+  //   key: string;
+  //   size: number;
+  // }> {
+  //   try {
+  //     if (!file?.buffer) {
+  //       throw new BadRequestException('No file provided');
+  //     }
+
+  //     if (!Buffer.isBuffer(file.buffer)) {
+  //       throw new BadRequestException('File buffer is invalid');
+  //     }
+
+  //     if (file.buffer.length === 0) {
+  //       throw new BadRequestException('File is empty');
+  //     }
+
+  //     const extension =
+  //       file.originalname.split('.').pop()?.toLowerCase() || 'bin';
+  //     const filename = options?.customFilename || `${uuidv4()}.${extension}`;
+  //     const folder = options?.folder || 'documents';
+  //     const key = `${folder}/${filename}`;
+
+  //     this.logger.log(`Uploading file: ${key} (${file.buffer.length} bytes)`);
+
+  //     // Use Upload class instead of PutObjectCommand
+  //     const upload = new Upload({
+  //       client: this.s3Client,
+  //       params: {
+  //         Bucket: this.bucket,
+  //         Key: key,
+  //         Body: file.buffer,
+  //         ContentType: file.mimetype || 'application/octet-stream',
+  //       },
+  //     });
+
+  //     await upload.done();
+
+  //     const url = `${this.endpoint}/${this.bucket}/${key}`;
+
+  //     this.logger.log(`File uploaded successfully: ${key}`);
+
+  //     return {
+  //       url,
+  //       key,
+  //       size: file.buffer.length,
+  //     };
+  //   } catch (error: any) {
+  //     this.logger.error('Backblaze upload failed', {
+  //       message: error.message,
+  //       code: error.Code,
+  //       name: error.name,
+  //     });
+
+  //     if (error instanceof BadRequestException) {
+  //       throw error;
+  //     }
+
+  //     throw new InternalServerErrorException('File upload failed');
+  //   }
+  // }
 }
