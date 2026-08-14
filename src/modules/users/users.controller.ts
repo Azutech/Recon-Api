@@ -83,6 +83,13 @@ export class UsersController {
   }
 
   @UseGuards(JwtAuthGuard)
+  @Get('userlist')
+  async getUserlist(@CurrentUser() user: any, @Res() res: Response) {
+    const result = await this.usersService.getUserlist(user.companyId);
+    return res.status(HttpStatus.OK).json({ msg: `User list viewed`, result });
+  }
+
+  @UseGuards(JwtAuthGuard)
   @Post('logout')
   async logout(
     @CurrentUser() user: any,

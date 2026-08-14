@@ -273,11 +273,16 @@ export class UsersService {
   async getUserlist(companyId: string) {
     const users = await this.userRepository.findCompanyId(companyId);
 
-    const { passwordHash, refreshToken, ...safeUser } = users;
+    const safeUsers = users.map(
+      ({ passwordHash, refreshToken, firstName, lastName, ...user }) => ({
+        ...user,
+        name: `${firstName} ${lastName}`.trim(),
+      }),
+    );
 
     return {
       success: true,
-      data: safeUser,
+      data: safeUsers,
     };
   }
 }
