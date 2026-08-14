@@ -39,6 +39,7 @@ model User {
   passwordHash String
   avatar       String
   role         String
+  workRole     String?
   companyId    String
   status       String?
   refreshToken String?
