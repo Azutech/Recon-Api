@@ -274,7 +274,7 @@ export class UsersService {
     const users = await this.userRepository.findCompanyId(companyId);
 
     const safeUsers = users.map(
-      ({ passwordHash, refreshToken, firstName, lastName, ...user }) => ({
+      ({ passwordHash, avatar, companyId, isAdmin, refreshToken, firstName, lastName, ...user }) => ({
         ...user,
         name: `${firstName} ${lastName}`.trim(),
       }),
