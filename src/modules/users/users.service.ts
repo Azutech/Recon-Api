@@ -269,4 +269,15 @@ export class UsersService {
       },
     };
   }
+
+  async getUserlist(companyId: string) {
+    const users = await this.userRepository.findCompanyId(companyId);
+
+    const { passwordHash, refreshToken, ...safeUser } = users;
+
+    return {
+      success: true,
+      data: safeUser,
+    };
+  }
 }
