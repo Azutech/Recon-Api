@@ -79,6 +79,8 @@ model CompanyVerification {
   docUrl      String?
   status      String?
   reviewNote  String?
+  reviewedBy  String?
+  reviewedAt  DateTime?
   submittedAt DateTime?
   verifiedAt  DateTime?
   createdAt   DateTime  @default(now())

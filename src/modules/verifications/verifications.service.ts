@@ -33,7 +33,7 @@ export class VerificationsService {
         this.httpService.post(
           'https://api.prembly.com/verification/cac/advance',
           {
-            rc_number: data.rcNumber,
+            rc_number: companyVerification.cacNumber,
             company_type: data.companyType ?? 'RC',
             company_name: data.companyName,
           },
@@ -62,7 +62,9 @@ export class VerificationsService {
     const updatedCompanyVerification =
       await this.companyVerificationRepository.updateCompanyVerification(
         companyId,
-        data,
+        {
+          status: 'VERIFIED',
+        },
       );
     return updatedCompanyVerification;
   }
