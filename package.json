@@ -40,6 +40,7 @@
     "crypto-js": "^4.2.0",
     "csv-parse": "^7.0.1",
     "date-fns": "^4.4.0",
+    "moment": "^2.30.1",
     "multer": "^2.2.0",
     "nestjs-zod": "^5.4.0",
     "passport": "^0.7.0",
