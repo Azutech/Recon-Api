@@ -21,7 +21,7 @@ export class VerificationsService {
     return companyVerification;
   }
 
-  async updateCompanyVerification(companyId: string, data: any) {
+  async updateCompanyVerification(companyId: string) {
     const companyVerification =
       await this.companyVerificationRepository.findByCompanyId(companyId);
 
@@ -35,8 +35,8 @@ export class VerificationsService {
           'https://api.prembly.com/verification/cac/advance',
           {
             rc_number: companyVerification.cacNumber,
-            company_type: data.companyType ?? 'RC',
-            company_name: data.companyName,
+            company_type:  'RC',
+            // company_name: companyVerification.companyName,
           },
           {
             headers: {
