@@ -49,11 +49,14 @@ export class VerificationsService {
 
       const premblyResponse = response.data;
 
+      console.log('Prembly response:', premblyResponse);
+
       if (!premblyResponse?.status) {
         await this.companyVerificationRepository.updateCompanyVerification(
           companyId,
           {
             status: 'PENDING_REVIEW',
+              reviewedAt: new Date(),
             reviewNote:
               premblyResponse?.detail ||
               'Automated CAC verification could not be completed.',
@@ -69,6 +72,7 @@ export class VerificationsService {
         companyId,
         {
           status: 'VERIFIED',
+          reviewedAt: new Date(),
           verifiedAt: new Date(),
           reviewNote: null,
         },
@@ -83,6 +87,7 @@ export class VerificationsService {
         companyId,
         {
           status: 'PENDING_REVIEW',
+            reviewedAt: new Date(),
           reviewNote:
             error?.response?.data?.detail ||
             'CAC verification service could not verify the company.',
