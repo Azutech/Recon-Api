@@ -13,17 +13,23 @@ export class CompanyVerificationRepository {
     return this.prisma.companyVerification.create({ data });
   }
 
-  async findByCompanyId(companyId: string): Promise<CompanyVerification> | null {
-    const companyVerification = await this.prisma.companyVerification.findFirst({
-      where: { companyId },
-    });
+  async findByCompanyId(
+    companyId: string,
+  ): Promise<CompanyVerification> | null {
+    const companyVerification = await this.prisma.companyVerification.findFirst(
+      {
+        where: { companyId },
+      },
+    );
     return companyVerification;
   }
 
   async findById(id: string): Promise<CompanyVerification> | null {
-    const companyVerification = await this.prisma.companyVerification.findFirst({
-      where: { id },
-    });
+    const companyVerification = await this.prisma.companyVerification.findFirst(
+      {
+        where: { id },
+      },
+    );
     return companyVerification;
   }
 
