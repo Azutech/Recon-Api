@@ -10,6 +10,7 @@ import { UserinvitesModule } from './modules/userinvites/userinvites.module';
 import { AuditTrailModule } from './modules/audit-trail/audit-trail.module';
 import { UploadModule } from './upload/upload.module';
 import { InvoiceModule } from './modules/invoice/invoice.module';
+import { VerificationsModule } from './modules/verifications/verifications.module';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -24,6 +25,7 @@ import { InvoiceModule } from './modules/invoice/invoice.module';
     AuditTrailModule,
     UploadModule,
     InvoiceModule,
+    VerificationsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
