@@ -35,7 +35,7 @@ export class VerificationsService {
           'https://api.prembly.com/verification/cac/advance',
           {
             rc_number: companyVerification.cacNumber,
-            company_type:  'RC',
+            company_type: 'RC',
             // company_name: companyVerification.companyName,
           },
           {
