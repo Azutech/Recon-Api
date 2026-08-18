@@ -11,11 +11,4 @@ export class CompanyVerificationRepository {
     return this.prisma.companyVerification.create({ data });
   }
 
-//   async emailExists(email: string): Promise<CompanyVerification> | null {
-//     const user = await this.prisma.companyVerification.findFirst({
-//       where: { email },
-//     });
-//     return user;
-//   }
-
 }
