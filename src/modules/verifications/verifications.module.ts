@@ -6,10 +6,12 @@ import { HttpModule } from '@nestjs/axios';
 import { PrismaService } from 'prisma/prisma.service';
 
 @Module({
-  imports: [
-    HttpModule
-  ],
+  imports: [HttpModule],
   controllers: [VerificationsController],
-  providers: [VerificationsService, CompanyVerificationRepository, PrismaService],
+  providers: [
+    VerificationsService,
+    CompanyVerificationRepository,
+    PrismaService,
+  ],
 })
 export class VerificationsModule {}

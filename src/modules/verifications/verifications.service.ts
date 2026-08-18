@@ -24,8 +24,9 @@ export class VerificationsService {
   async updateCompanyVerification(companyId: string, data: any) {
     const companyVerification =
       await this.companyVerificationRepository.findByCompanyId(companyId);
+
     if (!companyVerification) {
-      throw new Error('Company verification not found');
+      throw new BadRequestException('Company verification not found');
     }
 
     try {
@@ -49,23 +50,46 @@ export class VerificationsService {
       const premblyResponse = response.data;
 
       if (!premblyResponse?.status) {
+        await this.companyVerificationRepository.updateCompanyVerification(
+          companyId,
+          {
+            status: 'PENDING_REVIEW',
+            reviewNote:
+              premblyResponse?.detail ||
+              'Automated CAC verification could not be completed.',
+          },
+        );
+
         throw new BadRequestException(
-          premblyResponse?.detail || 'CAC verification failed',
+          'CAC verification requires manual review',
         );
       }
-    } catch (error: any) {
-      throw new BadRequestException(
-        error?.response?.data?.detail || 'CAC verification failed',
-      );
-    }
 
-    const updatedCompanyVerification =
-      await this.companyVerificationRepository.updateCompanyVerification(
+      return this.companyVerificationRepository.updateCompanyVerification(
         companyId,
         {
           status: 'VERIFIED',
+          verifiedAt: new Date(),
+          reviewNote: null,
         },
       );
-    return updatedCompanyVerification;
+    } catch (error: any) {
+      // Don't overwrite our intentional manual-review error
+      if (error instanceof BadRequestException) {
+        throw error;
+      }
+
+      await this.companyVerificationRepository.updateCompanyVerification(
+        companyId,
+        {
+          status: 'PENDING_REVIEW',
+          reviewNote:
+            error?.response?.data?.detail ||
+            'CAC verification service could not verify the company.',
+        },
+      );
+
+      throw new BadRequestException('CAC verification requires manual review');
+    }
   }
 }
