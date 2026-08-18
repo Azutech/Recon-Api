@@ -77,6 +77,7 @@ export class CompaniesService {
             docType: createCompanyDto.docType,
             docUrl: createCompanyDto.docUrl,
             status: CompanyStatus.PROCESSING,
+            submittedAt: new Date(),
           },
         });
 
