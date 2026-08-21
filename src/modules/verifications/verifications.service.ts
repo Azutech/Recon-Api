@@ -51,6 +51,8 @@ export class VerificationsService {
 
       console.log('Prembly response:', premblyResponse);
 
+      console.log('Prembly response status:', premblyResponse?.status);
+
       if (!premblyResponse?.status) {
         await this.companyVerificationRepository.updateCompanyVerification(
           companyId,
