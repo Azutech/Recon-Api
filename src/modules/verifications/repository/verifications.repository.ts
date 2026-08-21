@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../../prisma/prisma.service';
 import { Prisma } from '../../../../generated/prisma/client';
 import { CompanyVerification } from '../../../../generated/prisma/client';
+import { PrismaTransaction } from '../../../../prisma/prisma-transaction';
 
 @Injectable()
 export class CompanyVerificationRepository {
@@ -43,6 +44,21 @@ export class CompanyVerificationRepository {
   ): Promise<CompanyVerification> {
     return this.prisma.companyVerification.update({
       where: { companyId },
+      data,
+    });
+  }
+
+  async updateCompanyVerificationT(
+    companyId: string,
+    data: any,
+    tx?: PrismaTransaction,
+  ) {
+    const db = tx ?? this.prisma;
+
+    return db.companyVerification.update({
+      where: {
+        companyId,
+      },
       data,
     });
   }
