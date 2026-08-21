@@ -82,7 +82,9 @@ export class VerificationsService {
         },
       );
 
-      await this;
+      await this.companyRepository.update(companyId, {
+        verified: true,
+      });
     } catch (error: any) {
       // Don't overwrite our intentional manual-review error
       if (error instanceof BadRequestException) {
