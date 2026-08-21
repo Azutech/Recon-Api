@@ -9,3 +9,18 @@ export interface AuditI {
   ipAddress?: string;
   userAgent?: string;
 }
+
+export interface CreateAuditTrailData {
+  companyId: string;
+  userId: string;
+
+  action: string;
+  entity: string;
+  entityId: string;
+
+  before?: Record<string, any> | null;
+  after?: Record<string, any> | null;
+
+  ipAddress?: string;
+  userAgent?: string;
+}

@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../../prisma/prisma.service';
 import { Prisma } from '../../../../generated/prisma/client';
-import { AuditI } from '../interface/audit-trail.interface';
+import {
+  AuditI,
+  CreateAuditTrailData,
+} from '../interface/audit-trail.interface';
 import { PrismaTransaction } from '../../../../prisma/prisma-transaction';
 @Injectable()
 export class AuditRepository {
@@ -11,10 +14,7 @@ export class AuditRepository {
     return await this.prisma.auditTrail.create({ data });
   }
 
-  async createT(
-    data: Prisma.AuditTrailUncheckedCreateInput,
-    tx?: PrismaTransaction,
-  ) {
+  async createT(data: CreateAuditTrailData, tx?: PrismaTransaction) {
     const db = tx ?? this.prisma;
 
     return db.auditTrail.create({
