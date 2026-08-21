@@ -6,17 +6,13 @@ import {
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 import { ConfigService } from '@nestjs/config';
+import { IClientMeta } from 'src/common/decorators/client-meta.decorator';
 
 import { CompanyVerificationRepository } from './repository/verifications.repository';
 import { CompanyRepository } from '../companies/repository/company.repository';
 import { AuditRepository } from '../audit-trail/repository/audit-trail.repository';
 import { PrismaService } from '../../../prisma/prisma.service';
-
-interface AuditContext {
-  userId: string;
-  ipAddress?: string;
-  userAgent?: string;
-}
+import { UserRepository } from '../users/repository/user.repository';
 
 @Injectable()
 export class VerificationsService {
@@ -29,6 +25,8 @@ export class VerificationsService {
 
     private readonly auditRepository: AuditRepository,
 
+    private readonly userRepository: UserRepository,
+
     private readonly httpService: HttpService,
 
     private readonly configService: ConfigService,
@@ -39,19 +37,30 @@ export class VerificationsService {
       await this.companyVerificationRepository.findByCompanyId(companyId);
 
     if (!companyVerification) {
-      throw new NotFoundException(
-        'Company verification not found',
-      );
+      throw new NotFoundException('Company verification not found');
     }
-
 
     return companyVerification;
   }
 
   async updateCompanyVerification(
     companyId: string,
-    auditContext: AuditContext,
+    userId: string,
+    clientMeta: IClientMeta,
   ) {
+
+      /**
+     * ---------------------------------------------------------
+     * 1. Check user exists
+     * ---------------------------------------------------------
+     */
+
+    const user = await this.userRepository.findById(userId);
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
     /**
      * ---------------------------------------------------------
      * 1. Get the existing verification record
@@ -59,14 +68,10 @@ export class VerificationsService {
      */
 
     const companyVerification =
-      await this.companyVerificationRepository.findByCompanyId(
-        companyId,
-      );
+      await this.companyVerificationRepository.findByCompanyId(companyId);
 
     if (!companyVerification) {
-      throw new NotFoundException(
-        'Company verification not found',
-      );
+      throw new NotFoundException('Company verification not found');
     }
 
     // const company = await this.companyRepository.findById(companyVerification.companyId);
@@ -105,10 +110,7 @@ export class VerificationsService {
           },
           {
             headers: {
-              'x-api-key':
-                this.configService.get<string>(
-                  'PREMBLY_API_KEY',
-                ),
+              'x-api-key': this.configService.get<string>('PREMBLY_API_KEY'),
 
               'Content-Type': 'application/json',
             },
@@ -126,9 +128,10 @@ export class VerificationsService {
        */
 
       return this.markForManualReview(
+        user.id,
         companyId,
         companyVerification,
-        auditContext,
+        clientMeta,
         {
           reason: 'PREMBLY_SERVICE_ERROR',
 
@@ -147,9 +150,10 @@ export class VerificationsService {
 
     if (!premblyResponse?.status) {
       return this.markForManualReview(
+        user.id,
         companyId,
         companyVerification,
-        auditContext,
+        clientMeta,
         {
           reason: 'PREMBLY_VERIFICATION_FAILED',
 
@@ -223,7 +227,7 @@ export class VerificationsService {
         {
           companyId,
 
-          userId: auditContext.userId,
+          userId: user.id,
 
           action: 'CAC_VERIFICATION',
           entity: 'CompanyVerification',
@@ -238,8 +242,8 @@ export class VerificationsService {
             reviewNote: verification.reviewNote,
           },
 
-          ipAddress: auditContext.ipAddress,
-          userAgent: auditContext.userAgent,
+          ipAddress: clientMeta.ipAddress,
+          userAgent: clientMeta.userAgent,
         },
 
         tx,
@@ -253,7 +257,7 @@ export class VerificationsService {
         {
           companyId,
 
-          userId: auditContext.userId,
+          userId: user.id,
 
           action: 'COMPANY_VERIFICATION_STATUS_CHANGED',
           entity: 'Company',
@@ -265,8 +269,8 @@ export class VerificationsService {
             verified: company.verified,
           },
 
-          ipAddress: auditContext.ipAddress,
-          userAgent: auditContext.userAgent,
+          ipAddress: clientMeta.ipAddress,
+          userAgent: clientMeta.userAgent,
         },
 
         tx,
@@ -291,8 +295,9 @@ export class VerificationsService {
 
   private async markForManualReview(
     companyId: string,
+    userId: string,
     companyVerification: any,
-    auditContext: AuditContext,
+    clientMeta: IClientMeta,
     failure: {
       reason: string;
       reviewNote: string;
@@ -333,9 +338,9 @@ export class VerificationsService {
 
       await this.auditRepository.createT(
         {
-          companyId,  
+          companyId,
 
-          userId: auditContext.userId,
+          userId: userId,
 
           action: 'CAC_VERIFICATION',
           entity: 'CompanyVerification',
@@ -350,8 +355,8 @@ export class VerificationsService {
             reviewNote: verification.reviewNote,
           },
 
-          ipAddress: auditContext.ipAddress,
-          userAgent: auditContext.userAgent,
+          ipAddress: clientMeta.ipAddress,
+          userAgent: clientMeta.userAgent,
         },
 
         tx,

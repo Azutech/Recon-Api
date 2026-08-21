@@ -5,6 +5,8 @@ import { CompanyVerificationRepository } from './repository/verifications.reposi
 import { HttpModule } from '@nestjs/axios';
 import { PrismaService } from 'prisma/prisma.service';
 import { CompanyRepository } from '../companies/repository/company.repository';
+import { AuditRepository } from '../audit-trail/repository/audit-trail.repository';
+import { UserRepository } from '../users/repository/user.repository';
 
 @Module({
   imports: [HttpModule],
@@ -13,7 +15,9 @@ import { CompanyRepository } from '../companies/repository/company.repository';
     VerificationsService,
     CompanyVerificationRepository,
     CompanyRepository,
+    AuditRepository,
     PrismaService,
+    UserRepository,
   ],
 })
 export class VerificationsModule {}
