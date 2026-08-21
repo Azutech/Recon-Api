@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../../prisma/prisma.service';
 import { Prisma } from '../../../../generated/prisma/client';
+import { Company } from '../../../../generated/prisma/client';
 
 @Injectable()
 export class CompanyRepository {
@@ -18,6 +19,13 @@ export class CompanyRepository {
   async findById(id: string) {
     return await this.prisma.company.findFirst({
       where: { id },
+    });
+  }
+
+  async update(id: string, data: Partial<Company>): Promise<Company> {
+    return await this.prisma.company.update({
+      where: { id },
+      data,
     });
   }
 }

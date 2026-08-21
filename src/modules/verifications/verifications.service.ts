@@ -3,11 +3,13 @@ import { HttpService } from '@nestjs/axios';
 import { CompanyVerificationRepository } from './repository/verifications.repository';
 import { firstValueFrom } from 'rxjs';
 import { ConfigService } from '@nestjs/config';
+import { CompanyRepository } from '../companies/repository/company.repository';
 
 @Injectable()
 export class VerificationsService {
   constructor(
     private readonly companyVerificationRepository: CompanyVerificationRepository,
+    private readonly companyRepository: CompanyRepository,
     private readonly httpService: HttpService,
     private readonly configService: ConfigService,
   ) {}
@@ -58,7 +60,7 @@ export class VerificationsService {
           companyId,
           {
             status: 'PENDING_REVIEW',
-              reviewedAt: new Date(),
+            reviewedAt: new Date(),
             reviewNote:
               premblyResponse?.detail ||
               'Automated CAC verification could not be completed.',
@@ -70,7 +72,7 @@ export class VerificationsService {
         );
       }
 
-      return this.companyVerificationRepository.updateCompanyVerification(
+      await this.companyVerificationRepository.updateCompanyVerification(
         companyId,
         {
           status: 'VERIFIED',
@@ -79,6 +81,8 @@ export class VerificationsService {
           reviewNote: null,
         },
       );
+
+      await this;
     } catch (error: any) {
       // Don't overwrite our intentional manual-review error
       if (error instanceof BadRequestException) {
@@ -89,7 +93,7 @@ export class VerificationsService {
         companyId,
         {
           status: 'PENDING_REVIEW',
-            reviewedAt: new Date(),
+          reviewedAt: new Date(),
           reviewNote:
             error?.response?.data?.detail ||
             'CAC verification service could not verify the company.',
