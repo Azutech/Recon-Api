@@ -7,9 +7,10 @@ import { PrismaService } from 'prisma/prisma.service';
 import { CompanyRepository } from '../companies/repository/company.repository';
 import { AuditRepository } from '../audit-trail/repository/audit-trail.repository';
 import { UserRepository } from '../users/repository/user.repository';
+import { CustomJwtModule } from 'src/guards/jwt/jwt.module';
 
 @Module({
-  imports: [HttpModule],
+  imports: [HttpModule, CustomJwtModule],
   controllers: [VerificationsController],
   providers: [
     VerificationsService,
