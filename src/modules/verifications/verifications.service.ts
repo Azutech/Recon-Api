@@ -48,8 +48,7 @@ export class VerificationsService {
     userId: string,
     clientMeta: IClientMeta,
   ) {
-
-      /**
+    /**
      * ---------------------------------------------------------
      * 1. Check user exists
      * ---------------------------------------------------------

@@ -1,4 +1,12 @@
-import { Controller, HttpStatus, Put, Query, Req, Res, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  HttpStatus,
+  Put,
+  Query,
+  Req,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
 import { VerificationsService } from './verifications.service';
 import { Response } from 'express';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';

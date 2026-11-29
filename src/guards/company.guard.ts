@@ -8,13 +8,9 @@ import { CompanyRepository } from '../modules/companies/repository/company.repos
 
 @Injectable()
 export class CompanyVerifiedGuard implements CanActivate {
-  constructor(
-    private readonly companyRepository: CompanyRepository,
-  ) {}
+  constructor(private readonly companyRepository: CompanyRepository) {}
 
-  async canActivate(
-    context: ExecutionContext,
-  ): Promise<boolean> {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest();
 
     const user = request.user;
@@ -26,18 +22,13 @@ export class CompanyVerifiedGuard implements CanActivate {
     const companyId = user.companyId;
 
     if (!companyId) {
-      throw new ForbiddenException(
-        'User is not associated with a company',
-      );
+      throw new ForbiddenException('User is not associated with a company');
     }
 
-    const company =
-      await this.companyRepository.findById(companyId);
+    const company = await this.companyRepository.findById(companyId);
 
     if (!company) {
-      throw new ForbiddenException(
-        'Company not found',
-      );
+      throw new ForbiddenException('Company not found');
     }
 
     if (!company.verified) {

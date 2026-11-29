@@ -8,7 +8,6 @@ import {
   Delete,
   Res,
   HttpStatus,
-  UseGuards,
 } from '@nestjs/common';
 import { CompaniesService } from './companies.service';
 import { CreateCompanyDto } from './dto/company.dto';
@@ -17,14 +16,12 @@ import {
   ClientMeta,
   IClientMeta,
 } from 'src/common/decorators/client-meta.decorator';
-import { CompanyVerifiedGuard } from 'src/guards/company.guard';
-import { JwtAuthGuard } from 'src/guards/jwt/jwt.guard';
 
 @Controller('companies')
 export class CompaniesController {
   constructor(private readonly companiesService: CompaniesService) {}
 
-  @UseGuards(JwtAuthGuard, CompanyVerifiedGuard)
+  // Public: this is the signup endpoint (creates the company and its first admin).
   @Post('addCompany')
   async create(
     @Body() createCompanyDto: CreateCompanyDto,
