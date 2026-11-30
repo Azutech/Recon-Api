@@ -21,6 +21,7 @@ import {
 export class CompaniesController {
   constructor(private readonly companiesService: CompaniesService) {}
 
+  // Public: this is the signup endpoint (creates the company and its first admin).
   @Post('addCompany')
   async create(
     @Body() createCompanyDto: CreateCompanyDto,

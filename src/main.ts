@@ -2,7 +2,6 @@ import { NestFactory } from '@nestjs/core';
 import { Logger } from '@nestjs/common';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { ZodValidationPipe } from 'nestjs-zod';
-// import cookieParser from 'cookie-parser';
 const cookieParser = require('cookie-parser');
 import { AppModule } from './app.module';
 import { ConfigService } from '@nestjs/config';
@@ -24,7 +23,12 @@ async function bootstrap() {
   app.useGlobalFilters(new GlobalExceptionFilter());
   app.useGlobalPipes(new ZodValidationPipe());
   app.enableCors({
-    origin: '*', // Allow all origins
+    // Browsers reject credentialed requests (the refresh cookie) when origin is '*'.
+    origin: (
+      configService.get<string>('CORS_ORIGIN') ?? 'http://localhost:3001'
+    )
+      .split(',')
+      .map((o) => o.trim()),
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
     allowedHeaders: ['Content-Type', 'Authorization', 'x-requested-with'],
     credentials: true,
