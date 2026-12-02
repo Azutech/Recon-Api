@@ -30,7 +30,7 @@ export class VerificationsController {
   ) {
     const data = await this.verificationsService.updateCompanyVerification(
       companyId,
-      user,
+      user.sub,
       clientMeta,
     );
     res.status(HttpStatus.OK).json({

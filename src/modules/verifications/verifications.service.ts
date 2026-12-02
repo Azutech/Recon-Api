@@ -127,8 +127,8 @@ export class VerificationsService {
        */
 
       return this.markForManualReview(
-        user.id,
         companyId,
+        user.id,
         companyVerification,
         clientMeta,
         {
@@ -149,8 +149,8 @@ export class VerificationsService {
 
     if (!premblyResponse?.status) {
       return this.markForManualReview(
-        user.id,
         companyId,
+        user.id,
         companyVerification,
         clientMeta,
         {
