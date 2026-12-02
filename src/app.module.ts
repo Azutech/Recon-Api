@@ -11,6 +11,7 @@ import { AuditTrailModule } from './modules/audit-trail/audit-trail.module';
 import { UploadModule } from './upload/upload.module';
 import { InvoiceModule } from './modules/invoice/invoice.module';
 import { VerificationsModule } from './modules/verifications/verifications.module';
+import { PaymentSourcesModule } from './modules/payment-sources/payment-sources.module';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -26,6 +27,7 @@ import { VerificationsModule } from './modules/verifications/verifications.modul
     UploadModule,
     InvoiceModule,
     VerificationsModule,
+    PaymentSourcesModule,
   ],
   controllers: [AppController],
   providers: [AppService],

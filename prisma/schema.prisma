@@ -29,6 +29,7 @@ model Company {
   invoices            Invoice[]
   transactions        Transaction[]
   reconciliations     ReconciliationResult[]
+  paymentSources      PaymentSource[]
 }
 
 model User {
@@ -189,4 +190,20 @@ enum MatchMethod {
   EXACT_REFERENCE
   AMOUNT_DATE
   MANUAL
+}
+
+/// A company's connected Paystack/Flutterwave account. The secret key is stored
+/// AES-256-GCM encrypted and is only ever used to read transactions.
+model PaymentSource {
+  id           String            @id @default(uuid())
+  companyId    String
+  company      Company           @relation(fields: [companyId], references: [id])
+  provider     TransactionSource
+  encryptedKey String
+  maskedKey    String
+  connectedBy  String
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  @@unique([companyId, provider])
 }
