@@ -130,7 +130,10 @@ model Invoice {
   status     String?
   createdAt  DateTime @default(now())
 
-  result ReconciliationResult?
+  /// One invoice can be paid by several transactions (part payments, duplicates).
+  results ReconciliationResult[]
+
+  @@index([companyId, status])
 }
 
 model Transaction {
@@ -142,26 +145,42 @@ model Transaction {
   currency   String            @default("NGN")
   source     TransactionSource
   paidAt     DateTime
+  /// Bank or provider description, e.g. "NIP/TO LEKKI FREIGHT/INV0398". Searchable.
+  narration  String?
   rawPayload Json?
   createdAt  DateTime          @default(now())
 
   result ReconciliationResult?
+
+  @@index([companyId, paidAt])
+  @@index([companyId, reference])
 }
 
 model ReconciliationResult {
   id            String       @id @default(uuid())
   companyId     String
   company       Company      @relation(fields: [companyId], references: [id])
-  invoiceId     String?      @unique
+  /// The matched invoice, or while `flagged` the suggested one.
+  invoiceId     String?
   transactionId String?      @unique
   invoice       Invoice?     @relation(fields: [invoiceId], references: [id])
   transaction   Transaction? @relation(fields: [transactionId], references: [id])
   status        ReconStatus
   matchedBy     MatchMethod?
+  /// 0–100: how sure the matcher is about the suggested invoice.
+  confidence    Int?
+  /// Why it needs review, e.g. PARTIAL_PAYMENT, POSSIBLE_DUPLICATE, NO_INVOICE.
+  reason        String?
+  /// true = waiting for a person to approve, reassign or dismiss.
   flagged       Boolean      @default(false)
   note          String?
   resolvedAt    DateTime?
+  /// User id of whoever made the decision.
+  resolvedBy    String?
   createdAt     DateTime     @default(now())
+
+  @@index([companyId, flagged])
+  @@index([invoiceId])
 }
 
 enum InvoiceStatus {

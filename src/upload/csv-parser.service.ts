@@ -60,26 +60,30 @@ export class CsvParserService {
       stream
         .pipe(
           parse({
-            columns: true, // use first row as headers
+            // Validate the header row here: csv-parse never emits a 'headers' event.
+            columns: (headers: string[]) => {
+              const trimmed = headers.map((h) => h.trim());
+              const missing = requiredColumns.filter(
+                (col) => !trimmed.includes(col),
+              );
+              if (missing.length > 0) {
+                throw new BadRequestException(
+                  `CSV is missing required columns: ${missing.join(', ')}`,
+                );
+              }
+              return trimmed;
+            },
             skip_empty_lines: true,
             trim: true,
           }),
         )
-        .on('headers', (headers: string[]) => {
-          const missing = requiredColumns.filter(
-            (col) => !headers.includes(col),
-          );
-          if (missing.length > 0) {
-            reject(
-              new BadRequestException(
-                `CSV is missing required columns: ${missing.join(', ')}`,
-              ),
-            );
-          }
-        })
         .on('data', (row: T) => results.push(row))
         .on('error', (err) => {
-          reject(new BadRequestException(`CSV parse error: ${err.message}`));
+          reject(
+            err instanceof BadRequestException
+              ? err
+              : new BadRequestException(`CSV parse error: ${err.message}`),
+          );
         })
         .on('end', () => resolve(results));
     });
