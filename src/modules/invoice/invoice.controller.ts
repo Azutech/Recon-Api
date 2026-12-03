@@ -42,7 +42,7 @@ export class InvoiceController {
     const invoice = await this.invoiceService.createInvoice(
       createInvoiceDto,
       user.companyId,
-      user.id,
+      user.sub,
       clientMeta,
     );
     return res
