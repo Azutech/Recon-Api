@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { randomBytes, createHash } from 'crypto';
 import { hash, compare } from 'bcrypt';
-import { Response } from 'express';
+import { CookieOptions, Response } from 'express';
 import { isAfter, isBefore, format } from 'date-fns';
 import { AcceptInviteDto, InviteUserDto, LoginDto } from './dto/user.dto';
 import { IClientMeta } from 'src/common/decorators/client-meta.decorator';
@@ -18,6 +18,23 @@ import { AuditRepository } from '../audit-trail/repository/audit-trail.repositor
 import { UserinvitesRepository } from '../userinvites/repository/userinvites.repository';
 import { Status, UserRoles } from './utils/enum/util.enum';
 import { PrismaService } from 'prisma/prisma.service';
+
+/**
+ * The web app and API live on different sites in production (e.g. localhost or
+ * Vercel → onrender.com), so the refresh cookie must be SameSite=None, which
+ * browsers only accept together with Secure. Locally both run on localhost
+ * (same site) over plain http, where Lax works and Secure would be dropped.
+ */
+const refreshCookieOptions = (): CookieOptions => {
+  const prod = process.env.NODE_ENV === 'production';
+  return {
+    httpOnly: true,
+    secure: prod,
+    sameSite: prod ? 'none' : 'lax',
+    path: '/',
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+  };
+};
 
 @Injectable()
 export class UsersService {
@@ -56,12 +73,7 @@ export class UsersService {
       refreshToken: await hash(tokens.refreshToken, 8),
     });
 
-    res.cookie('refresh_token', tokens.refreshToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    });
+    res.cookie('refresh_token', tokens.refreshToken, refreshCookieOptions());
 
     return {
       user: theUser.email,
@@ -105,12 +117,7 @@ export class UsersService {
       refreshToken: await hash(newRefreshToken, 8),
     });
 
-    res.cookie('refresh_token', newRefreshToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    });
+    res.cookie('refresh_token', newRefreshToken, refreshCookieOptions());
 
     return {
       success: true,
@@ -136,7 +143,11 @@ export class UsersService {
       userAgent: clientMeta.userAgent,
     });
 
-    res.clearCookie('refresh_token');
+    // Must match the options it was set with, or browsers keep the cookie.
+    res.clearCookie('refresh_token', {
+      ...refreshCookieOptions(),
+      maxAge: undefined,
+    });
 
     return {
       success: true,
