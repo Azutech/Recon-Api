@@ -1,5 +1,6 @@
 export class MailDispatcherDto {
-  readonly from: string;
+  /** Defaults to MAIL_FROM. */
+  readonly from?: string;
   readonly to: string | string[];
   readonly subject: string;
   readonly cc?: string | string[];

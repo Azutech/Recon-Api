@@ -12,6 +12,7 @@ import { CompanyRepository } from './repository/company.repository';
 import { Status, UserRoles } from '../users/utils/enum/util.enum';
 import { IClientMeta } from '../../common/decorators/client-meta.decorator';
 import { CompanyStatus } from './utils/enum/util.enum';
+import { MailService } from 'src/email/template/invite.template';
 
 @Injectable()
 export class CompaniesService {
@@ -19,6 +20,7 @@ export class CompaniesService {
     private readonly prisma: PrismaService,
     private readonly companyRepository: CompanyRepository,
     private readonly userRepository: UserRepository,
+    private readonly mailService: MailService,
   ) {}
   async addCompany(
     createCompanyDto: CreateCompanyDto,
@@ -101,6 +103,14 @@ export class CompaniesService {
 
         return { company, user, companyVerification };
       });
+
+      // After the transaction commits, so the email never announces a workspace
+      // that was rolled back. Not awaited: SMTP is slow and sendWelcome never throws.
+      void this.mailService.sendWelcome(
+        result.user.email,
+        result.user.firstName,
+        result.company.companyName,
+      );
 
       return result;
     } catch (err) {

@@ -1,61 +1,73 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { createTransport, type Transporter } from 'nodemailer';
 import { MailDispatcherDto } from './dto/mail.dto';
-import { Logger } from '@nestjs/common';
-import * as sgMail from '@sendgrid/mail';
 
+/**
+ * Sends email over SMTP. Works with any provider; for Brevo set
+ *   SMTP_HOST=smtp-relay.brevo.com  SMTP_PORT=587
+ *   SMTP_USER=<your Brevo SMTP login>  SMTP_PASS=<a Brevo SMTP key>
+ *   MAIL_FROM="Recon <no-reply@your-verified-domain>"
+ * MAIL_FROM's address must be a sender (or domain) verified with the provider.
+ */
 @Injectable()
 export class EmailService {
   private readonly logger = new Logger(EmailService.name);
+  private readonly transport: Transporter | null;
+  private readonly from: string | undefined;
 
-  constructor(private readonly configService: ConfigService) {
-    const sendGridApiKey = this.configService.get<string>('SENDGRID_API_KEY');
-    if (!sendGridApiKey) {
-      throw new Error('SENDGRID_API_KEY is not defined in the environment');
+  constructor(config: ConfigService) {
+    const host = config.get<string>('SMTP_HOST');
+    const user = config.get<string>('SMTP_USER');
+    const pass = config.get<string>('SMTP_PASS');
+    const port = Number(config.get<string>('SMTP_PORT') ?? 587);
+    this.from = config.get<string>('MAIL_FROM');
+
+    // Missing settings shouldn't stop the API from booting; sending fails clearly instead.
+    if (!host || !user || !pass || !this.from) {
+      this.logger.warn(
+        'Email is off: set SMTP_HOST, SMTP_USER, SMTP_PASS and MAIL_FROM to send email',
+      );
+      this.transport = null;
+      return;
     }
-    sgMail.setApiKey(sendGridApiKey);
+    this.transport = createTransport({
+      host,
+      port,
+      secure: port === 465, // 587 upgrades to TLS with STARTTLS
+      auth: { user, pass },
+    });
   }
 
-  async emailDispatcher(mailDispatcher: MailDispatcherDto) {
+  async emailDispatcher(mail: MailDispatcherDto) {
+    if (!this.transport) {
+      throw new Error('Email is not configured on this server');
+    }
     try {
-      const attachments = mailDispatcher.attachments?.map((attachment) => ({
-        content: attachment.content,
-        filename: attachment.filename,
-        type: attachment.type || 'application/octet-stream',
-        disposition: attachment.disposition || 'attachment',
-        contentId: attachment.contentId,
-      }));
-
-      const msg = {
-        to: mailDispatcher.to ?? 'User',
-        from:
-          mailDispatcher.from ||
-          this.configService.get<string>('DEFAULT_EMAIL_FROM'),
-        subject: mailDispatcher.subject ?? 'Testing Email',
-        text: mailDispatcher.text,
-        html: mailDispatcher.html,
-        attachments,
-      };
-
-      const response = await sgMail.send(msg);
-
-      // Log successful email sending with more details
-      this.logger.log('Email sent successfully', {
-        to: msg.to,
-        subject: msg.subject,
-        responseStatus: response[0].statusCode,
+      const info = await this.transport.sendMail({
+        from: mail.from || this.from,
+        to: mail.to,
+        cc: mail.cc,
+        subject: mail.subject,
+        text: mail.text,
+        html: mail.html,
+        attachments: mail.attachments?.map((a) => ({
+          content: a.content,
+          encoding: 'base64',
+          filename: a.filename,
+          contentType: a.type,
+          contentDisposition:
+            a.disposition === 'inline' ? 'inline' : 'attachment',
+          cid: a.contentId,
+        })),
       });
-
-      return response;
-    } catch (error: any) {
-      // More detailed error logging
-      this.logger.error('Email Sending Error', {
-        message: error.message,
-        details: error.response?.body || error,
-        stack: error.stack,
-      });
-
-      throw new Error(`Failed to send email: ${error.message}`);
+      this.logger.log(`Email sent: "${mail.subject}" (${info.messageId})`);
+      return info;
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      // No recipients or body in logs; the subject and error are enough to debug delivery.
+      this.logger.error(`Email failed: "${mail.subject}": ${message}`);
+      throw new Error(`Failed to send email: ${message}`);
     }
   }
 }

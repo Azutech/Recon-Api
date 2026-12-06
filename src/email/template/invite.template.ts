@@ -1,18 +1,25 @@
-// src/modules/mail/mail.service.ts
 import {
   Injectable,
   InternalServerErrorException,
   Logger,
 } from '@nestjs/common';
-import * as SendGrid from '@sendgrid/mail';
+import { EmailService } from '../email.service';
+
+const ENTITIES: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+};
+/** Names and company names come from users, so escape them before putting them in HTML. */
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ENTITIES[c]);
 
 @Injectable()
 export class MailService {
   private readonly logger = new Logger(MailService.name);
 
-  constructor() {
-    SendGrid.setApiKey(process.env.SENDGRID_API_KEY);
-  }
+  constructor(private readonly email: EmailService) {}
 
   async sendInvite(
     to: string,
@@ -20,35 +27,92 @@ export class MailService {
     companyName: string,
     token: string,
   ) {
-    const link = `${process.env.APP_URL}/accept-invite?token=${token}`;
+    const link = `${process.env.APP_URL}/accept-invite?token=${encodeURIComponent(token)}`;
 
     try {
-      await SendGrid.send({
+      await this.email.emailDispatcher({
         to,
-        from: {
-          email: process.env.SENDGRID_FROM_EMAIL,
-          name: process.env.SENDGRID_FROM_NAME,
-        },
-        subject: `You've been invited to join ${companyName} on Recon`,
+        subject: `${inviterName} invited you to ${companyName} on Recon`,
+        // A plain-text part helps deliverability and covers text-only clients.
+        text: [
+          `${inviterName} invited you to join ${companyName} on Recon.`,
+          '',
+          'Accept the invite and set your password:',
+          link,
+          '',
+          "The link expires in 24 hours. If you weren't expecting this, you can ignore it.",
+        ].join('\n'),
         html: `
-          <div style="font-family:sans-serif;max-width:480px;margin:auto;">
-            <h2>You're invited</h2>
-            <p>${inviterName} has invited you to join <strong>${companyName}</strong> on Recon.</p>
-            <p>Click the button below to accept your invite and set up your account.</p>
+          <div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:0 auto;color:#0B1512;">
+            <p style="font-size:16px;line-height:1.5;">
+              <strong>${esc(inviterName)}</strong> invited you to join <strong>${esc(companyName)}</strong> on Recon.
+            </p>
+            <p style="font-size:15px;line-height:1.5;color:#55625E;">
+              Recon matches the company's bank payments to vendor bills. Accept the invite to set your password.
+            </p>
             <a href="${link}"
-               style="display:inline-block;padding:12px 24px;background:#0F6E56;
-                      color:white;border-radius:6px;text-decoration:none;margin:16px 0;">
-              Accept Invite
+               style="display:inline-block;padding:12px 20px;background:#00C987;color:#04130E;
+                      font-weight:600;border-radius:8px;text-decoration:none;margin:12px 0;">
+              Accept invite
             </a>
-            <p style="color:#666;font-size:12px;">
-              This link expires in 24 hours. If you didn't expect this, ignore this email.
+            <p style="color:#8A9591;font-size:12px;line-height:1.5;">
+              This link expires in 24 hours. If you weren't expecting it, you can ignore this email.
             </p>
           </div>
         `,
       });
     } catch (err) {
-      this.logger.error('SendGrid error', err);
+      this.logger.error(
+        `Invite email failed: ${err instanceof Error ? err.message : String(err)}`,
+      );
       throw new InternalServerErrorException('Failed to send invite email');
+    }
+  }
+
+  /**
+   * Sent once a new workspace is created. Never throws: a failed welcome email
+   * must not undo or fail a signup that already succeeded.
+   */
+  async sendWelcome(to: string, firstName: string, companyName: string) {
+    const link = `${process.env.APP_URL}/login`;
+    try {
+      await this.email.emailDispatcher({
+        to,
+        subject: `Your Recon workspace for ${companyName} is ready`,
+        text: [
+          `Hi ${firstName},`,
+          '',
+          `Your Recon workspace for ${companyName} is set up, and you're its admin.`,
+          'Next: upload a bank statement and your vendor bills, and Recon will match the payments to the bills they settled.',
+          '',
+          `Sign in: ${link}`,
+          '',
+          "We're checking your CAC registration; you can keep working while that finishes.",
+        ].join('\n'),
+        html: `
+          <div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:0 auto;color:#0B1512;">
+            <p style="font-size:16px;line-height:1.5;">Hi ${esc(firstName)},</p>
+            <p style="font-size:15px;line-height:1.5;">
+              Your Recon workspace for <strong>${esc(companyName)}</strong> is set up, and you're its admin.
+            </p>
+            <p style="font-size:15px;line-height:1.5;color:#55625E;">
+              Next, upload a bank statement and your vendor bills. Recon matches each payment to the bill it settled.
+            </p>
+            <a href="${link}"
+               style="display:inline-block;padding:12px 20px;background:#00C987;color:#04130E;
+                      font-weight:600;border-radius:8px;text-decoration:none;margin:12px 0;">
+              Sign in to Recon
+            </a>
+            <p style="color:#8A9591;font-size:12px;line-height:1.5;">
+              We're checking your CAC registration. You can keep working while that finishes.
+            </p>
+          </div>
+        `,
+      });
+    } catch (err) {
+      this.logger.warn(
+        `Welcome email failed: ${err instanceof Error ? err.message : String(err)}`,
+      );
     }
   }
 }

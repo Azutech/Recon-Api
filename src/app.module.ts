@@ -12,6 +12,8 @@ import { UploadModule } from './upload/upload.module';
 import { InvoiceModule } from './modules/invoice/invoice.module';
 import { VerificationsModule } from './modules/verifications/verifications.module';
 import { PaymentSourcesModule } from './modules/payment-sources/payment-sources.module';
+import { TransactionsModule } from './modules/transactions/transactions.module';
+import { ReconciliationModule } from './modules/reconciliation/reconciliation.module';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -28,6 +30,8 @@ import { PaymentSourcesModule } from './modules/payment-sources/payment-sources.
     InvoiceModule,
     VerificationsModule,
     PaymentSourcesModule,
+    TransactionsModule,
+    ReconciliationModule,
   ],
   controllers: [AppController],
   providers: [AppService],

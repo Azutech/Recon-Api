@@ -46,7 +46,7 @@ model User {
   refreshToken String?
   isAdmin      Boolean  @default(false)
   isVerified   Boolean? @default(false)
-  company      Company  @relation(fields: [companyId], references: [id])
+  company      Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
   createdAt    DateTime @default(now())
 
   auditTrails AuditTrail[]
@@ -66,14 +66,14 @@ model AuditTrail {
   ipAddress String?
   userAgent String?
   createdAt DateTime @default(now())
-  company   Company  @relation(fields: [companyId], references: [id])
-  user      User     @relation(fields: [userId], references: [id])
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model CompanyVerification {
   id          String    @id @default(uuid())
   companyId   String    @unique
-  company     Company   @relation(fields: [companyId], references: [id])
+  company    Company                @relation(fields: [companyId], references: [id], onDelete: Cascade)
   cacNumber   String?
   tinNumber   String?
   docType     String?
@@ -86,6 +86,7 @@ model CompanyVerification {
   verifiedAt  DateTime?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
+
 }
 
 model Tokens {
@@ -113,55 +114,67 @@ model UserInvite {
   acceptedAt DateTime?
   createdAt  DateTime  @default(now())
 
-  company Company @relation(fields: [companyId], references: [id])
-  inviter User    @relation(fields: [invitedBy], references: [id])
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  inviter User    @relation(fields: [invitedBy], references: [id], onDelete: Cascade)
 }
 
 model Invoice {
-  id         String   @id @default(uuid())
+  id         String                 @id @default(uuid())
   companyId  String
-  company    Company  @relation(fields: [companyId], references: [id])
+  company    Company                @relation(fields: [companyId], references: [id], onDelete: Cascade)
   vendorName String
   category   String
   reference  String
-  amount     Decimal  @db.Decimal(12, 2)
-  currency   String   @default("NGN")
+  amount     Decimal                @db.Decimal(12, 2)
+  currency   String                 @default("NGN")
   dueDate    DateTime
   status     String?
-  createdAt  DateTime @default(now())
+  createdAt  DateTime               @default(now())
+  results    ReconciliationResult[]
 
-  result ReconciliationResult?
+  @@index([companyId, status])
 }
 
 model Transaction {
   id         String            @id @default(uuid())
   companyId  String
-  company    Company           @relation(fields: [companyId], references: [id])
+  company    Company                @relation(fields: [companyId], references: [id], onDelete: Cascade)
   reference  String
   amount     Decimal           @db.Decimal(12, 2)
   currency   String            @default("NGN")
   source     TransactionSource
   paidAt     DateTime
+  /// Bank or provider description, e.g. "NIP/TO LEKKI FREIGHT/INV0398". Searchable.
+  narration  String?
   rawPayload Json?
   createdAt  DateTime          @default(now())
 
   result ReconciliationResult?
+
+  @@index([companyId, paidAt])
+  @@index([companyId, reference])
 }
 
 model ReconciliationResult {
   id            String       @id @default(uuid())
   companyId     String
-  company       Company      @relation(fields: [companyId], references: [id])
-  invoiceId     String?      @unique
+  company    Company                @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  invoiceId     String?
   transactionId String?      @unique
   invoice       Invoice?     @relation(fields: [invoiceId], references: [id])
   transaction   Transaction? @relation(fields: [transactionId], references: [id])
   status        ReconStatus
   matchedBy     MatchMethod?
+  confidence    Int?
+  reason        String?
   flagged       Boolean      @default(false)
   note          String?
   resolvedAt    DateTime?
+  resolvedBy    String?
   createdAt     DateTime     @default(now())
+
+  @@index([companyId, flagged])
+  @@index([invoiceId])
 }
 
 enum InvoiceStatus {
@@ -192,8 +205,6 @@ enum MatchMethod {
   MANUAL
 }
 
-/// A company's connected Paystack/Flutterwave account. The secret key is stored
-/// AES-256-GCM encrypted and is only ever used to read transactions.
 model PaymentSource {
   id           String            @id @default(uuid())
   companyId    String

@@ -1,7 +1,6 @@
 import {
   Injectable,
   NotFoundException,
-  ConflictException,
   BadRequestException,
 } from '@nestjs/common';
 import { InvoiceRepository } from './repository/invoice.repository';
@@ -33,17 +32,7 @@ export class InvoiceService {
     if (!user) {
       throw new NotFoundException('User not found');
     }
-    const existing = await this.invoiceRepository.findByReference(
-      dto.reference,
-      companyId,
-    );
-
-    if (existing) {
-      throw new ConflictException(
-        `Invoice with reference ${dto.reference} already exists`,
-      );
-    }
-
+    // The reference is generated here, so there is nothing client-supplied to de-duplicate.
     const reference = await this.generateInvoiceReference(companyId);
 
     const invoice = await this.invoiceRepository.create({
