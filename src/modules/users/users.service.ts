@@ -19,12 +19,7 @@ import { UserinvitesRepository } from '../userinvites/repository/userinvites.rep
 import { Status, UserRoles } from './utils/enum/util.enum';
 import { PrismaService } from 'prisma/prisma.service';
 
-/**
- * The web app and API live on different sites in production (e.g. localhost or
- * Vercel → onrender.com), so the refresh cookie must be SameSite=None, which
- * browsers only accept together with Secure. Locally both run on localhost
- * (same site) over plain http, where Lax works and Secure would be dropped.
- */
+
 const refreshCookieOptions = (): CookieOptions => {
   const prod = process.env.NODE_ENV === 'production';
   return {
