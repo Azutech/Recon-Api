@@ -19,7 +19,6 @@ import { UserinvitesRepository } from '../userinvites/repository/userinvites.rep
 import { Status, UserRoles } from './utils/enum/util.enum';
 import { PrismaService } from 'prisma/prisma.service';
 
-
 const refreshCookieOptions = (): CookieOptions => {
   const prod = process.env.NODE_ENV === 'production';
   return {
