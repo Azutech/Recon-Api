@@ -68,4 +68,51 @@ export class MailService {
       throw new InternalServerErrorException('Failed to send invite email');
     }
   }
+
+  /**
+   * Sent once a new workspace is created. Never throws: a failed welcome email
+   * must not undo or fail a signup that already succeeded.
+   */
+  async sendWelcome(to: string, firstName: string, companyName: string) {
+    const link = `${process.env.APP_URL}/login`;
+    try {
+      await this.email.emailDispatcher({
+        to,
+        subject: `Your Recon workspace for ${companyName} is ready`,
+        text: [
+          `Hi ${firstName},`,
+          '',
+          `Your Recon workspace for ${companyName} is set up, and you're its admin.`,
+          'Next: upload a bank statement and your vendor bills, and Recon will match the payments to the bills they settled.',
+          '',
+          `Sign in: ${link}`,
+          '',
+          "We're checking your CAC registration; you can keep working while that finishes.",
+        ].join('\n'),
+        html: `
+          <div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:0 auto;color:#0B1512;">
+            <p style="font-size:16px;line-height:1.5;">Hi ${esc(firstName)},</p>
+            <p style="font-size:15px;line-height:1.5;">
+              Your Recon workspace for <strong>${esc(companyName)}</strong> is set up, and you're its admin.
+            </p>
+            <p style="font-size:15px;line-height:1.5;color:#55625E;">
+              Next, upload a bank statement and your vendor bills. Recon matches each payment to the bill it settled.
+            </p>
+            <a href="${link}"
+               style="display:inline-block;padding:12px 20px;background:#00C987;color:#04130E;
+                      font-weight:600;border-radius:8px;text-decoration:none;margin:12px 0;">
+              Sign in to Recon
+            </a>
+            <p style="color:#8A9591;font-size:12px;line-height:1.5;">
+              We're checking your CAC registration. You can keep working while that finishes.
+            </p>
+          </div>
+        `,
+      });
+    } catch (err) {
+      this.logger.warn(
+        `Welcome email failed: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+  }
 }

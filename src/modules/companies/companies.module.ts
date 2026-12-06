@@ -4,9 +4,10 @@ import { CompaniesController } from './companies.controller';
 import { CompanyRepository } from './repository/company.repository';
 import { UserRepository } from '../users/repository/user.repository';
 import { PrismaService } from 'prisma/prisma.service';
+import { EmailModule } from 'src/email/email.module';
 
 @Module({
-  imports: [],
+  imports: [EmailModule],
   controllers: [CompaniesController],
   providers: [
     CompaniesService,
