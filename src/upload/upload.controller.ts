@@ -1,11 +1,13 @@
 import {
   Controller,
   Post,
+  Get,
   UseInterceptors,
   UploadedFile,
   HttpStatus,
   Res,
   BadRequestException,
+  Query,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
@@ -42,5 +44,16 @@ export class UploadController {
       success: true,
       data: result,
     });
+  }
+
+  @Get('viewDocuments')
+  async getDocuments(
+    @Query('folder') folder?: 'invoices' | 'transactions' | 'documents',
+  ) {
+    const files = await this.uploadService.listFiles(folder);
+    return {
+      success: true,
+      data: files,
+    };
   }
 }

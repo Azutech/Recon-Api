@@ -5,7 +5,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { S3Client } from '@aws-sdk/client-s3';
+import { ListObjectsV2Command, S3Client } from '@aws-sdk/client-s3';
 import { Upload } from '@aws-sdk/lib-storage';
 import { v4 as uuidv4 } from 'uuid';
 import { Readable } from 'stream';
@@ -35,6 +35,51 @@ export class UploadService {
   }
 
   // import { Readable } from 'stream';
+
+  async listFiles(folder?: 'invoices' | 'transactions' | 'documents') {
+    try {
+      const files: Array<{
+        key: string;
+        url: string;
+        size: number;
+        lastModified: Date | null;
+      }> = [];
+      let continuationToken: string | undefined;
+
+      do {
+        const response = await this.s3Client.send(
+          new ListObjectsV2Command({
+            Bucket: this.bucket,
+            Prefix: folder ? `${folder}/` : undefined,
+            ContinuationToken: continuationToken,
+          }),
+        );
+
+        for (const item of response.Contents || []) {
+          if (!item.Key) continue;
+          files.push({
+            key: item.Key,
+            url: `${this.endpoint}/${this.bucket}/${item.Key}`,
+            size: item.Size || 0,
+            lastModified: item.LastModified ?? null,
+          });
+        }
+
+        continuationToken = response.IsTruncated
+          ? response.NextContinuationToken
+          : undefined;
+      } while (continuationToken);
+
+      return files;
+    } catch (error: any) {
+      this.logger.error('Backblaze list files failed', {
+        message: error.message,
+        code: error.Code,
+        name: error.name,
+      });
+      throw new InternalServerErrorException('Failed to list files');
+    }
+  }
 
   async uploadFile(
     file: Express.Multer.File,
