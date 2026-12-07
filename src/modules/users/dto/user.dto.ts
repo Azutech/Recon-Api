@@ -9,6 +9,22 @@ const LoginSchema = z.object({
 
 export class LoginDto extends createZodDto(LoginSchema) {}
 
+const VerifyEmailSchema = z.object({
+  email: z.string().trim().toLowerCase().email('Invalid email address'),
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, 'Enter the 6-digit code from the email'),
+});
+
+export class VerifyEmailDto extends createZodDto(VerifyEmailSchema) {}
+
+const ResendCodeSchema = z.object({
+  email: z.string().trim().toLowerCase().email('Invalid email address'),
+});
+
+export class ResendCodeDto extends createZodDto(ResendCodeSchema) {}
+
 const InviteUserSchema = z.object({
   email: z.string().trim().toLowerCase().email('Invalid email address'),
   role: z

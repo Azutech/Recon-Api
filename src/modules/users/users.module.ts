@@ -8,6 +8,7 @@ import { EmailModule } from 'src/email/email.module';
 import { PrismaService } from 'prisma/prisma.service';
 import { UserinvitesRepository } from '../userinvites/repository/userinvites.repository';
 import { AuditRepository } from '../audit-trail/repository/audit-trail.repository';
+import { EmailVerificationService } from './email-verification.service';
 
 @Module({
   imports: [CustomJwtModule, EmailModule],
@@ -19,6 +20,7 @@ import { AuditRepository } from '../audit-trail/repository/audit-trail.repositor
     AuditRepository,
     UserinvitesRepository,
     PrismaService,
+    EmailVerificationService,
   ],
 })
 export class UsersModule {}

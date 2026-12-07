@@ -39,11 +39,18 @@ export class GlobalExceptionFilter implements ExceptionFilter {
 
     const status = exception.getStatus?.() || HttpStatus.INTERNAL_SERVER_ERROR;
     const message = exception.message || 'Internal server error';
+    // A machine-readable reason, e.g. EMAIL_NOT_VERIFIED, when the thrower gave one.
+    const body = exception.getResponse?.();
+    const code =
+      body && typeof body === 'object' && typeof body.code === 'string'
+        ? body.code
+        : undefined;
 
     response.status(status).json({
       success: false,
       message,
       status,
+      ...(code && { code }),
       timestamp: new Date().toISOString(),
     });
   }

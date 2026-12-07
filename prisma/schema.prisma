@@ -45,7 +45,7 @@ model User {
   status       String?
   refreshToken String?
   isAdmin      Boolean  @default(false)
-  isVerified   Boolean? @default(false)
+  isVerified   Boolean  @default(false)
   company      Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
   createdAt    DateTime @default(now())
 
@@ -96,7 +96,10 @@ model Tokens {
   code      Int?
   expiresAt DateTime?
   createdAt DateTime  @default(now())
+  /// sha256 of the emailed code; the code itself is never stored.
   token     String?
+  /// Wrong guesses so far; the code stops working at 5.
+  attempts  Int       @default(0)
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])

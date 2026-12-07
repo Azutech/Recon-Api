@@ -43,4 +43,41 @@ export class UserRepository {
       data,
     });
   }
+
+  // ── Email verification codes (Tokens) ──────────────────────────────────
+
+  async addTokenT(
+    data: Prisma.TokensUncheckedCreateInput,
+    tx?: Prisma.TransactionClient,
+  ) {
+    const client = tx ?? this.prisma;
+
+    return client.tokens.create({ data });
+  }
+
+  /** The code sent most recently; older ones are deleted when a new one is made. */
+  async latestToken(userId: string) {
+    return this.prisma.tokens.findFirst({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  /**
+   * Uses up one guess. Atomic, so parallel guesses can't exceed the limit.
+   * Returns false when the code has no guesses left.
+   */
+  async useTokenAttempt(id: string, maxAttempts: number): Promise<boolean> {
+    const { count } = await this.prisma.tokens.updateMany({
+      where: { id, attempts: { lt: maxAttempts } },
+      data: { attempts: { increment: 1 } },
+    });
+    return count === 1;
+  }
+
+  async deleteTokens(userId: string, tx?: Prisma.TransactionClient) {
+    const client = tx ?? this.prisma;
+
+    return client.tokens.deleteMany({ where: { userId } });
+  }
 }

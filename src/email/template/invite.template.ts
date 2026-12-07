@@ -141,4 +141,52 @@ export class MailService {
       );
     }
   }
+
+  /**
+   * The 6-digit code that confirms a new account's email. Never throws: the
+   * user can request another code from the sign-in or signup screen.
+   */
+  async sendVerificationCode(
+    to: string,
+    firstName: string,
+    code: string,
+    ttlMinutes: number,
+  ) {
+    try {
+      await this.email.emailDispatcher({
+        to,
+        // Code first, so it shows in the inbox preview and phone notifications.
+        subject: `${code} is your Recon verification code`,
+        text: [
+          `Hi ${firstName},`,
+          '',
+          `Your Recon verification code is ${code}.`,
+          `Enter it on the sign-up screen. It expires in ${ttlMinutes} minutes.`,
+          '',
+          "If you didn't try to create a Recon account, you can ignore this email.",
+        ].join('\n'),
+        attachments: [LOGO_ATTACHMENT],
+        html: `
+          <div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:0 auto;color:#0B1512;">
+            ${HEADER}
+            <p style="font-size:16px;line-height:1.5;">Hi ${esc(firstName)},</p>
+            <p style="font-size:15px;line-height:1.5;">Enter this code to confirm your email address:</p>
+            <p style="font-family:'JetBrains Mono',Menlo,Consolas,monospace;font-size:32px;font-weight:600;
+                      letter-spacing:0.2em;margin:16px 0;padding:14px 20px;background:#F3F6F4;
+                      border:1px solid #E6EAE8;border-radius:8px;display:inline-block;">
+              ${code}
+            </p>
+            <p style="font-size:14px;line-height:1.5;color:#55625E;">It expires in ${ttlMinutes} minutes.</p>
+            <p style="color:#8A9591;font-size:12px;line-height:1.5;">
+              If you didn't try to create a Recon account, you can ignore this email.
+            </p>
+          </div>
+        `,
+      });
+    } catch (err) {
+      this.logger.warn(
+        `Verification email failed: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+  }
 }

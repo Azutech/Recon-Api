@@ -8,7 +8,13 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { UsersService } from './users.service';
-import { AcceptInviteDto, InviteUserDto, LoginDto } from './dto/user.dto';
+import {
+  AcceptInviteDto,
+  InviteUserDto,
+  LoginDto,
+  ResendCodeDto,
+  VerifyEmailDto,
+} from './dto/user.dto';
 import { Response } from 'express';
 import {
   ClientMeta,
@@ -34,6 +40,24 @@ export class UsersController {
     return res
       .status(HttpStatus.CREATED)
       .json({ msg: `User logged in`, addUser });
+  }
+
+  /** Confirms the emailed code and signs the user in; same response shape as login. */
+  @Post('verify-email')
+  async verifyEmail(
+    @Body() dto: VerifyEmailDto,
+    @Res() res: Response,
+    @ClientMeta() clientMeta: IClientMeta,
+  ): Promise<Response> {
+    const addUser = await this.usersService.verifyEmail(dto, clientMeta, res);
+
+    return res.status(HttpStatus.OK).json({ msg: `Email verified`, addUser });
+  }
+
+  @Post('resend-code')
+  async resendCode(@Body() dto: ResendCodeDto, @Res() res: Response) {
+    const result = await this.usersService.resendCode(dto);
+    return res.status(HttpStatus.OK).json(result);
   }
 
   @UseGuards(JwtAuthGuard)

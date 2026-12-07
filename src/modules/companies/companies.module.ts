@@ -5,6 +5,7 @@ import { CompanyRepository } from './repository/company.repository';
 import { UserRepository } from '../users/repository/user.repository';
 import { PrismaService } from 'prisma/prisma.service';
 import { EmailModule } from 'src/email/email.module';
+import { EmailVerificationService } from '../users/email-verification.service';
 
 @Module({
   imports: [EmailModule],
@@ -14,6 +15,7 @@ import { EmailModule } from 'src/email/email.module';
     CompanyRepository,
     UserRepository,
     PrismaService,
+    EmailVerificationService,
   ],
 })
 export class CompaniesModule {}

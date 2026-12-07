@@ -1,6 +1,9 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -8,7 +11,13 @@ import { randomBytes, createHash } from 'crypto';
 import { hash, compare } from 'bcrypt';
 import { CookieOptions, Response } from 'express';
 import { isAfter, isBefore, format } from 'date-fns';
-import { AcceptInviteDto, InviteUserDto, LoginDto } from './dto/user.dto';
+import {
+  AcceptInviteDto,
+  InviteUserDto,
+  LoginDto,
+  ResendCodeDto,
+  VerifyEmailDto,
+} from './dto/user.dto';
 import { IClientMeta } from 'src/common/decorators/client-meta.decorator';
 import { JwtService } from 'src/guards/jwt/jwt.service';
 import { UserRepository } from './repository/user.repository';
@@ -18,6 +27,11 @@ import { AuditRepository } from '../audit-trail/repository/audit-trail.repositor
 import { UserinvitesRepository } from '../userinvites/repository/userinvites.repository';
 import { Status, UserRoles } from './utils/enum/util.enum';
 import { PrismaService } from 'prisma/prisma.service';
+import { User } from '../../../generated/prisma/client';
+import {
+  EmailVerificationService,
+  RESEND_COOLDOWN_SECONDS,
+} from './email-verification.service';
 
 const refreshCookieOptions = (): CookieOptions => {
   const prod = process.env.NODE_ENV === 'production';
@@ -40,6 +54,7 @@ export class UsersService {
     private readonly mailService: MailService,
     private readonly auditRepository: AuditRepository,
     private readonly userinvitesRepository: UserinvitesRepository,
+    private readonly emailVerification: EmailVerificationService,
   ) {}
 
   async login(loginDto: LoginDto, clientMeta: IClientMeta, res: Response) {
@@ -56,23 +71,117 @@ export class UsersService {
       throw new BadRequestException('Invalid password');
     }
 
+    // Checked after the password, so only the account owner can trigger a code.
+    if (!theUser.isVerified) {
+      const { sent } = await this.emailVerification.resend(theUser);
+      throw new ForbiddenException({
+        code: 'EMAIL_NOT_VERIFIED',
+        message: sent
+          ? `Confirm your email to sign in. We sent a code to ${theUser.email}.`
+          : `Confirm your email to sign in. Use the code we sent to ${theUser.email}.`,
+      });
+    }
+
+    return this.startSession(theUser, res);
+  }
+
+  /** Issues the access token and sets the refresh cookie. */
+  private async startSession(user: User, res: Response) {
     const tokens = await this.jwtService.generateTokens({
-      id: theUser.id,
-      email: theUser.email,
-      companyId: theUser.companyId,
-      role: theUser.role,
-      isAdmin: theUser.isAdmin,
+      id: user.id,
+      email: user.email,
+      companyId: user.companyId,
+      role: user.role,
+      isAdmin: user.isAdmin,
     });
-    await this.userRepository.updateUser(theUser.id, {
+    await this.userRepository.updateUser(user.id, {
       refreshToken: await hash(tokens.refreshToken, 8),
     });
 
     res.cookie('refresh_token', tokens.refreshToken, refreshCookieOptions());
 
     return {
-      user: theUser.email,
+      user: user.email,
       accesstoken: tokens.accessToken,
     };
+  }
+
+  // ── VERIFY EMAIL ───────────────────────────────────────────────────────
+  /** Confirms the emailed code, then signs the user in (same response as login). */
+  async verifyEmail(
+    dto: VerifyEmailDto,
+    clientMeta: IClientMeta,
+    res: Response,
+  ) {
+    const user = await this.userRepository.emailExists(dto.email);
+    if (!user) throw new BadRequestException('That code is incorrect.');
+    if (user.isVerified) {
+      throw new ConflictException(
+        'This email is already confirmed. Sign in with your password.',
+      );
+    }
+
+    await this.emailVerification.check(user.id, dto.code);
+
+    const verified = await this.prisma.$transaction(async (tx) => {
+      const updated = await tx.user.update({
+        where: { id: user.id },
+        data: {
+          isVerified: true,
+          ...(user.status === Status.PENDING && { status: Status.ACTIVE }),
+        },
+      });
+      await this.userRepository.deleteTokens(user.id, tx);
+      await tx.auditTrail.create({
+        data: {
+          companyId: user.companyId,
+          userId: user.id,
+          action: 'VERIFY_EMAIL',
+          entity: 'User',
+          entityId: user.id,
+          before: { isVerified: false, status: user.status },
+          after: { isVerified: true, status: updated.status },
+          ipAddress: clientMeta.ipAddress,
+          userAgent: clientMeta.userAgent,
+        },
+      });
+      return updated;
+    });
+
+    // The workspace founder gets the welcome email now that the address is confirmed.
+    if (verified.isAdmin) {
+      const company = await this.companyRepository.findById(verified.companyId);
+      void this.mailService.sendWelcome(
+        verified.email,
+        verified.firstName,
+        company?.companyName ?? 'your company',
+      );
+    }
+
+    return this.startSession(verified, res);
+  }
+
+  // ── RESEND CODE ────────────────────────────────────────────────────────
+  async resendCode(dto: ResendCodeDto) {
+    const user = await this.userRepository.emailExists(dto.email);
+    const generic = {
+      success: true,
+      message: `If ${dto.email} needs confirming, we've sent a new code.`,
+    };
+    if (!user || user.isVerified)
+      return { ...generic, retryAfter: RESEND_COOLDOWN_SECONDS };
+
+    const { sent, retryAfter } = await this.emailVerification.resend(user);
+    if (!sent) {
+      throw new HttpException(
+        {
+          message: `Wait ${retryAfter} seconds before asking for another code.`,
+          code: 'RESEND_TOO_SOON',
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+    return { ...generic, retryAfter };
   }
 
   async userDashboard(userId: string) {
@@ -239,6 +348,8 @@ export class UsersService {
           role: invite.role,
           isAdmin: false,
           status: Status.ACTIVE,
+          // The invite link was emailed to this address, so opening it proves ownership.
+          isVerified: true,
         },
       });
 
