@@ -33,6 +33,10 @@ import {
   RESEND_COOLDOWN_SECONDS,
 } from './email-verification.service';
 
+/** The founder has isAdmin; users invited before isAdmin was set from the role only have role 'admin'. */
+const isAdminUser = (u: { isAdmin: boolean; role: string }) =>
+  u.isAdmin || u.role === UserRoles.RWX_ADMIN;
+
 const refreshCookieOptions = (): CookieOptions => {
   const prod = process.env.NODE_ENV === 'production';
   return {
@@ -265,6 +269,9 @@ export class UsersService {
     clientMeta: IClientMeta,
   ) {
     const inviter = await this.userRepository.findById(inviterId);
+    if (!isAdminUser(inviter)) {
+      throw new ForbiddenException('Only admins can invite people.');
+    }
 
     // check existing user
     const existingUser = await this.userRepository.emailExists(dto.email);
@@ -275,6 +282,11 @@ export class UsersService {
     const rawToken = randomBytes(32).toString('hex');
     const tokenHash = createHash('sha256').update(rawToken).digest('hex');
 
+    // Inviting the same email again replaces the earlier link.
+    await this.userinvitesRepository.deletePending(
+      inviter.companyId,
+      dto.email,
+    );
     await this.userinvitesRepository.addUserInvite({
       companyId: inviter.companyId,
       invitedBy: inviterId,
@@ -321,6 +333,16 @@ export class UsersService {
     if (!invite) {
       throw new BadRequestException('Invite link is invalid');
     }
+    if (invite.acceptedAt) {
+      throw new BadRequestException(
+        'This invite has already been used. Sign in with your email and password.',
+      );
+    }
+    if (await this.userRepository.emailExists(invite.email)) {
+      throw new ConflictException(
+        'An account with this email already exists. Sign in instead.',
+      );
+    }
 
     const now = new Date();
     const isExpired = isBefore(invite.expiresAt, now);
@@ -346,7 +368,8 @@ export class UsersService {
           companyId: invite.companyId,
           avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(invite.email)}`,
           role: invite.role,
-          isAdmin: false,
+          // isAdmin is what the API checks for admin-only actions.
+          isAdmin: invite.role === UserRoles.RWX_ADMIN,
           status: Status.ACTIVE,
           // The invite link was emailed to this address, so opening it proves ownership.
           isVerified: true,
@@ -386,6 +409,23 @@ export class UsersService {
     };
   }
 
+  // ── PENDING INVITES ────────────────────────────────────────────────────
+  async getPendingInvites(companyId: string) {
+    const invites = await this.userinvitesRepository.findPending(companyId);
+
+    return {
+      success: true,
+      data: invites.map((i) => ({
+        id: i.id,
+        email: i.email,
+        role: i.role,
+        invitedBy: `${i.inviter.firstName} ${i.inviter.lastName}`.trim(),
+        createdAt: i.createdAt,
+        expiresAt: i.expiresAt,
+      })),
+    };
+  }
+
   async getUserlist(companyId: string) {
     const users = await this.userRepository.findCompanyId(companyId);
 
@@ -394,7 +434,6 @@ export class UsersService {
         passwordHash,
         avatar,
         companyId,
-        isAdmin,
         refreshToken,
         firstName,
         lastName,
@@ -402,6 +441,8 @@ export class UsersService {
       }) => ({
         ...user,
         name: `${firstName} ${lastName}`.trim(),
+        // The founder is role 'user' with isAdmin; clients need both to show "Admin".
+        isAdmin: isAdminUser(user),
       }),
     );
 

@@ -42,7 +42,6 @@ export class UsersController {
       .json({ msg: `User logged in`, addUser });
   }
 
-  /** Confirms the emailed code and signs the user in; same response shape as login. */
   @Post('verify-email')
   async verifyEmail(
     @Body() dto: VerifyEmailDto,
@@ -104,6 +103,13 @@ export class UsersController {
     return res
       .status(HttpStatus.OK)
       .json({ msg: `User Dsahboard viewed`, result });
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('invites')
+  async getPendingInvites(@CurrentUser() user: any, @Res() res: Response) {
+    const result = await this.usersService.getPendingInvites(user.companyId);
+    return res.status(HttpStatus.OK).json(result);
   }
 
   @UseGuards(JwtAuthGuard)

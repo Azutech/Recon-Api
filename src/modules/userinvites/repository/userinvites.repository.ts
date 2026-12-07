@@ -22,6 +22,26 @@ export class UserinvitesRepository {
     });
   }
 
+  /** Invites not yet accepted or expired, newest first, with who sent them. */
+  async findPending(companyId: string) {
+    return this.prisma.userInvite.findMany({
+      where: {
+        companyId,
+        acceptedAt: null,
+        expiresAt: { gt: new Date() },
+      },
+      orderBy: { createdAt: 'desc' },
+      include: { inviter: { select: { firstName: true, lastName: true } } },
+    });
+  }
+
+  /** Drops unaccepted invites for an email, so a re-invite leaves one live link. */
+  async deletePending(companyId: string, email: string) {
+    return this.prisma.userInvite.deleteMany({
+      where: { companyId, email, acceptedAt: null },
+    });
+  }
+
   async findToken(tokenHash: string) {
     return this.prisma.userInvite.findFirst({
       where: { tokenHash },
