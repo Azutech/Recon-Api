@@ -1,53 +1,71 @@
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 
-const CreateCompanySchema = z.object({
-  firstName: z.string().trim().min(2, 'First name is required'),
-  lastName: z.string().trim().min(2, 'Last name is required'),
+const CreateCompanySchema = z
+  .object({
+    firstName: z.string().trim().min(2, 'First name is required'),
+    lastName: z.string().trim().min(2, 'Last name is required'),
 
-  email: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .email('Invalid email address')
-    .refine(
-      (email) => {
-        const domain = email.split('@')[1]?.toLowerCase();
-        return !blockedDomains.includes(domain);
-      },
-      { message: 'Temporary email addresses are not allowed' },
-    ),
+    email: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .email('Invalid email address')
+      .refine(
+        (email) => {
+          const domain = email.split('@')[1]?.toLowerCase();
+          return !blockedDomains.includes(domain);
+        },
+        { message: 'Temporary email addresses are not allowed' },
+      ),
 
-  password: z
-    .string()
-    .trim()
-    .min(8, 'Password must be at least 8 characters long')
-    .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
-    .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
-    .regex(/\d/, 'Password must contain at least one number')
-    .regex(
-      /[@$!%*?&.#^()_\-+=]/,
-      'Password must contain at least one special character',
-    ),
-  confirmPassword: z
-    .string()
-    .trim()
-    .min(8, 'Password must be at least 8 characters long')
-    .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
-    .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
-    .regex(/\d/, 'Password must contain at least one number')
-    .regex(
-      /[@$!%*?&.#^()_\-+=]/,
-      'Password must contain at least one special character',
-    ),
-  cacNumber: z.string().trim().min(2, 'CAC number is required'),
-  companyName: z.string().trim().min(2, 'Company name is required'),
-  companySize: z.enum(['1-10', '11-50', '51-200', '201-500']),
-  industry: z.enum(['Logistics', 'E-Commerce', 'Services', 'Manufacturing']),
-  tinNumber: z.string().trim().min(2, 'TIN number is required'),
-  docType: z.enum(['CAC_NUMBER', 'TIN_NUMBER']),
-  docUrl: z.string().trim().min(2, 'Document type is required'),
-});
+    password: z
+      .string()
+      .trim()
+      .min(8, 'Password must be at least 8 characters long')
+      .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
+      .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
+      .regex(/\d/, 'Password must contain at least one number')
+      .regex(
+        /[@$!%*?&.#^()_\-+=]/,
+        'Password must contain at least one special character',
+      ),
+    confirmPassword: z
+      .string()
+      .trim()
+      .min(8, 'Password must be at least 8 characters long')
+      .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
+      .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
+      .regex(/\d/, 'Password must contain at least one number')
+      .regex(
+        /[@$!%*?&.#^()_\-+=]/,
+        'Password must contain at least one special character',
+      ),
+    // Only the number for the chosen document (docType) is required; see the refine below.
+    cacNumber: z.string().trim().min(2, 'RC number is too short').optional(),
+    companyName: z.string().trim().min(2, 'Company name is required'),
+    companySize: z.enum(['1-10', '11-50', '51-200', '201-500']),
+    industry: z.enum(['Logistics', 'E-Commerce', 'Services', 'Manufacturing']),
+    tinNumber: z.string().trim().min(2, 'TIN is too short').optional(),
+    docType: z.enum(['CAC_NUMBER', 'TIN_NUMBER']),
+    docUrl: z.string().trim().min(2, 'Document type is required'),
+  })
+  .superRefine((d, ctx) => {
+    if (d.docType === 'CAC_NUMBER' && !d.cacNumber) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['cacNumber'],
+        message: 'RC number is required',
+      });
+    }
+    if (d.docType === 'TIN_NUMBER' && !d.tinNumber) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['tinNumber'],
+        message: 'TIN is required',
+      });
+    }
+  });
 
 export class CreateCompanyDto extends createZodDto(CreateCompanySchema) {
   avatar: string;

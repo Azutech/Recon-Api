@@ -97,6 +97,22 @@ export class VerificationsService {
      * ---------------------------------------------------------
      */
 
+    // Companies that verified with a TIN have no RC number, and the automatic
+    // check only takes RC numbers, so they go straight to our team.
+    if (!companyVerification.cacNumber) {
+      return this.markForManualReview(
+        companyId,
+        user.id,
+        companyVerification,
+        clientMeta,
+        {
+          reason: 'NO_RC_NUMBER',
+          reviewNote:
+            'Signed up with a TIN certificate; review the TIN and certificate by hand.',
+        },
+      );
+    }
+
     let premblyResponse: any;
 
     try {
