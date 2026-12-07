@@ -3,13 +3,6 @@ import { ConfigService } from '@nestjs/config';
 import { createTransport, type Transporter } from 'nodemailer';
 import { MailDispatcherDto } from './dto/mail.dto';
 
-/**
- * Sends email over SMTP. Works with any provider; for Brevo set
- *   SMTP_HOST=smtp-relay.brevo.com  SMTP_PORT=587
- *   SMTP_USER=<your Brevo SMTP login>  SMTP_PASS=<a Brevo SMTP key>
- *   MAIL_FROM="Recon <no-reply@your-verified-domain>"
- * MAIL_FROM's address must be a sender (or domain) verified with the provider.
- */
 @Injectable()
 export class EmailService {
   private readonly logger = new Logger(EmailService.name);

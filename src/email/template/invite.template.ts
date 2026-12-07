@@ -4,6 +4,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { EmailService } from '../email.service';
+import { RECON_LOGO_PNG_BASE64 } from './logo';
 
 const ENTITIES: Record<string, string> = {
   '&': '&amp;',
@@ -14,6 +15,27 @@ const ENTITIES: Record<string, string> = {
 };
 /** Names and company names come from users, so escape them before putting them in HTML. */
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ENTITIES[c]);
+
+/** Logo + wordmark at the top of every email. The image is attached inline (cid). */
+const HEADER = `
+  <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 24px;">
+    <tr>
+      <td style="vertical-align:middle;padding-right:10px;">
+        <img src="cid:recon-logo" width="32" height="32" alt="Recon" style="display:block;border:0;" />
+      </td>
+      <td style="vertical-align:middle;font-family:Inter,Arial,sans-serif;font-size:20px;font-weight:600;color:#0B1512;letter-spacing:-0.02em;">
+        Recon
+      </td>
+    </tr>
+  </table>`;
+
+const LOGO_ATTACHMENT = {
+  content: RECON_LOGO_PNG_BASE64,
+  filename: 'recon-logo.png',
+  type: 'image/png',
+  disposition: 'inline',
+  contentId: 'recon-logo',
+};
 
 @Injectable()
 export class MailService {
@@ -42,8 +64,10 @@ export class MailService {
           '',
           "The link expires in 24 hours. If you weren't expecting this, you can ignore it.",
         ].join('\n'),
+        attachments: [LOGO_ATTACHMENT],
         html: `
           <div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:0 auto;color:#0B1512;">
+            ${HEADER}
             <p style="font-size:16px;line-height:1.5;">
               <strong>${esc(inviterName)}</strong> invited you to join <strong>${esc(companyName)}</strong> on Recon.
             </p>
@@ -89,8 +113,10 @@ export class MailService {
           '',
           "We're checking your CAC registration; you can keep working while that finishes.",
         ].join('\n'),
+        attachments: [LOGO_ATTACHMENT],
         html: `
           <div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:0 auto;color:#0B1512;">
+            ${HEADER}
             <p style="font-size:16px;line-height:1.5;">Hi ${esc(firstName)},</p>
             <p style="font-size:15px;line-height:1.5;">
               Your Recon workspace for <strong>${esc(companyName)}</strong> is set up, and you're its admin.
