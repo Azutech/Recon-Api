@@ -10,7 +10,9 @@ import {
 import { UsersService } from './users.service';
 import {
   AcceptInviteDto,
+  ForgotPasswordDto,
   InviteUserDto,
+  ResetPasswordDto,
   LoginDto,
   ResendCodeDto,
   VerifyEmailDto,
@@ -51,6 +53,22 @@ export class UsersController {
     const addUser = await this.usersService.verifyEmail(dto, clientMeta, res);
 
     return res.status(HttpStatus.OK).json({ msg: `Email verified`, addUser });
+  }
+
+  @Post('forgot-password')
+  async forgotPassword(@Body() dto: ForgotPasswordDto, @Res() res: Response) {
+    const result = await this.usersService.forgotPassword(dto);
+    return res.status(HttpStatus.OK).json(result);
+  }
+
+  @Post('reset-password')
+  async resetPassword(
+    @Body() dto: ResetPasswordDto,
+    @ClientMeta() clientMeta: IClientMeta,
+    @Res() res: Response,
+  ) {
+    const result = await this.usersService.resetPassword(dto, clientMeta);
+    return res.status(HttpStatus.OK).json(result);
   }
 
   @Post('resend-code')

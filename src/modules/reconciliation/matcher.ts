@@ -148,7 +148,7 @@ export function matchTransactions(
           confidence: 88,
           flagged: true,
           reason: 'POSSIBLE_DUPLICATE',
-          note: `${ref} is already paid in full. This may be a second payment for the same invoice.`,
+          note: `${ref} is already paid in full. This may be a second payment for the same bill.`,
         } satisfies Proposal;
       }
       if (Math.abs(t.amount - remaining) <= CENT) {
@@ -245,7 +245,7 @@ export function matchTransactions(
         confidence: 60,
         flagged: true,
         reason: 'MULTIPLE_INVOICES',
-        note: `${byAmount.length} open invoices have this amount. ${closest.reference} is due closest to the payment date.`,
+        note: `${byAmount.length} open bills have this amount. ${closest.reference} is due closest to the payment date.`,
       } satisfies Proposal;
     }
 
@@ -258,7 +258,7 @@ export function matchTransactions(
       confidence: null,
       flagged: true,
       reason: 'NO_INVOICE',
-      note: 'No open invoice is close to this amount or payee. Choose an invoice, or mark the payment as not invoice-related.',
+      note: 'No open bill is close to this amount or payee. Choose a bill, or mark the payment as not bill-related.',
     } satisfies Proposal;
   });
 }

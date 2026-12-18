@@ -66,7 +66,7 @@ export class InvoiceController {
     );
     return res.status(HttpStatus.CREATED).json({
       success: true,
-      message: `${result.created} invoices imported, ${result.skipped} duplicates skipped`,
+      message: `${result.created} bills imported, ${result.skipped} duplicates skipped`,
       data: result,
     });
   }

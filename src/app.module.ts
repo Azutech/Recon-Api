@@ -11,7 +11,6 @@ import { AuditTrailModule } from './modules/audit-trail/audit-trail.module';
 import { UploadModule } from './upload/upload.module';
 import { InvoiceModule } from './modules/invoice/invoice.module';
 import { VerificationsModule } from './modules/verifications/verifications.module';
-import { PaymentSourcesModule } from './modules/payment-sources/payment-sources.module';
 import { TransactionsModule } from './modules/transactions/transactions.module';
 import { ReconciliationModule } from './modules/reconciliation/reconciliation.module';
 @Module({
@@ -29,7 +28,6 @@ import { ReconciliationModule } from './modules/reconciliation/reconciliation.mo
     UploadModule,
     InvoiceModule,
     VerificationsModule,
-    PaymentSourcesModule,
     TransactionsModule,
     ReconciliationModule,
   ],

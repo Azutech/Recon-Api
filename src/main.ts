@@ -22,13 +22,20 @@ async function bootstrap() {
   app.use(new HttpLogger().use);
   app.useGlobalFilters(new GlobalExceptionFilter());
   app.useGlobalPipes(new ZodValidationPipe());
+
+  const allowedOrigins = [
+    ...(
+      configService.get<string>('CORS_ORIGIN') ?? 'http://localhost:3001'
+    ).split(','),
+    configService.get<string>('APP_URL') ?? '',
+  ]
+    .map((o) => o.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+  logger.log(`CORS allows: ${allowedOrigins.join(', ')}`);
+
   app.enableCors({
     // Browsers reject credentialed requests (the refresh cookie) when origin is '*'.
-    origin: (
-      configService.get<string>('CORS_ORIGIN') ?? 'http://localhost:3001'
-    )
-      .split(',')
-      .map((o) => o.trim()),
+    origin: allowedOrigins,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
     allowedHeaders: ['Content-Type', 'Authorization', 'x-requested-with'],
     credentials: true,

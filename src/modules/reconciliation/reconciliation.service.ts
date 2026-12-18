@@ -325,7 +325,7 @@ export class ReconciliationService {
       matchedBy: null,
       confidence: null,
       flagged: false,
-      note: dto.note ?? 'Marked as not related to an invoice.',
+      note: dto.note ?? 'Marked as not related to a bill.',
     }));
   }
 

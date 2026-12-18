@@ -8,12 +8,15 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { randomBytes, createHash } from 'crypto';
+import * as jwt from 'jsonwebtoken';
 import { hash, compare } from 'bcrypt';
 import { CookieOptions, Response } from 'express';
 import { isAfter, isBefore, format } from 'date-fns';
 import {
   AcceptInviteDto,
+  ForgotPasswordDto,
   InviteUserDto,
+  ResetPasswordDto,
   LoginDto,
   ResendCodeDto,
   VerifyEmailDto,
@@ -36,6 +39,16 @@ import {
 /** The founder has isAdmin; users invited before isAdmin was set from the role only have role 'admin'. */
 const isAdminUser = (u: { isAdmin: boolean; role: string }) =>
   u.isAdmin || u.role === UserRoles.RWX_ADMIN;
+
+const RESET_TTL_MINUTES = 30;
+const RESET_PURPOSE = 'password_reset';
+
+/**
+ * Reset links are signed with the user's current password hash as part of the
+ * secret, so a link stops working once the password changes (it works once).
+ */
+const resetSecret = (passwordHash: string) =>
+  `${process.env.JWT_ACCESS_SECRET}:${passwordHash}`;
 
 const refreshCookieOptions = (): CookieOptions => {
   const prod = process.env.NODE_ENV === 'production';
@@ -406,6 +419,88 @@ export class UsersService {
         firstName: result.firstName,
         lastName: result.lastName,
       },
+    };
+  }
+
+  // ── FORGOT PASSWORD ────────────────────────────────────────────────────
+  /** Always answers the same way, so it doesn't reveal which emails have accounts. */
+  async forgotPassword(dto: ForgotPasswordDto) {
+    const user = await this.userRepository.emailExists(dto.email);
+    if (user) {
+      const token = jwt.sign(
+        { sub: user.id, purpose: RESET_PURPOSE },
+        resetSecret(user.passwordHash),
+        { expiresIn: `${RESET_TTL_MINUTES}m` },
+      );
+      void this.mailService.sendPasswordReset(
+        user.email,
+        user.firstName,
+        token,
+        RESET_TTL_MINUTES,
+      );
+    }
+    return {
+      success: true,
+      message: `If ${dto.email} has a Recon account, we've emailed a reset link.`,
+    };
+  }
+
+  // ── RESET PASSWORD ─────────────────────────────────────────────────────
+  async resetPassword(dto: ResetPasswordDto, clientMeta: IClientMeta) {
+    const invalid = new BadRequestException(
+      'This reset link is invalid or has already been used. Request a new one.',
+    );
+    const claims = jwt.decode(dto.token) as { sub?: string } | null;
+    const user = claims?.sub
+      ? await this.userRepository.findById(claims.sub)
+      : null;
+    if (!user) throw invalid;
+
+    try {
+      const payload = jwt.verify(dto.token, resetSecret(user.passwordHash)) as {
+        purpose?: string;
+      };
+      if (payload.purpose !== RESET_PURPOSE) throw invalid;
+    } catch (err) {
+      if (err instanceof jwt.TokenExpiredError) {
+        throw new BadRequestException(
+          'This reset link has expired. Request a new one.',
+        );
+      }
+      throw invalid;
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: user.id },
+        data: {
+          passwordHash: await hash(dto.password, 8),
+          // Sign out every session that used the old password.
+          refreshToken: null,
+          // Opening the emailed link proves they own the address.
+          isVerified: true,
+          ...(user.status === Status.PENDING && { status: Status.ACTIVE }),
+        },
+      });
+      await tx.auditTrail.create({
+        data: {
+          companyId: user.companyId,
+          userId: user.id,
+          action: 'RESET_PASSWORD',
+          entity: 'User',
+          entityId: user.id,
+          before: null,
+          after: null,
+          ipAddress: clientMeta.ipAddress,
+          userAgent: clientMeta.userAgent,
+        },
+      });
+    });
+
+    return {
+      success: true,
+      message: 'Password changed. Sign in with your new password.',
+      data: { email: user.email },
     };
   }
 

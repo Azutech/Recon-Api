@@ -2,6 +2,16 @@ import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 import { UserRoles } from '../utils/enum/util.enum';
 
+/** Same rules as signup and accept-invite. */
+const passwordRule = z
+  .string()
+  .trim()
+  .min(8, 'Password must be at least 8 characters')
+  .regex(/[A-Z]/, 'Must contain at least one uppercase letter')
+  .regex(/[a-z]/, 'Must contain at least one lowercase letter')
+  .regex(/\d/, 'Must contain at least one number')
+  .regex(/[@$!%*?&.#^()_\-+=]/, 'Must contain at least one special character');
+
 const LoginSchema = z.object({
   email: z.string().trim().toLowerCase().email('Invalid email address'),
   password: z.string().trim().min(1, 'Password is required'),
@@ -24,6 +34,19 @@ const ResendCodeSchema = z.object({
 });
 
 export class ResendCodeDto extends createZodDto(ResendCodeSchema) {}
+
+const ForgotPasswordSchema = z.object({
+  email: z.string().trim().toLowerCase().email('Invalid email address'),
+});
+
+export class ForgotPasswordDto extends createZodDto(ForgotPasswordSchema) {}
+
+const ResetPasswordSchema = z.object({
+  token: z.string().trim().min(1, 'Reset link is incomplete'),
+  password: passwordRule,
+});
+
+export class ResetPasswordDto extends createZodDto(ResetPasswordSchema) {}
 
 const InviteUserSchema = z.object({
   email: z.string().trim().toLowerCase().email('Invalid email address'),

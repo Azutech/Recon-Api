@@ -142,6 +142,56 @@ export class MailService {
     }
   }
 
+  /** Password reset link. Never throws: the response never reveals whether an account exists. */
+  async sendPasswordReset(
+    to: string,
+    firstName: string,
+    token: string,
+    ttlMinutes: number,
+  ) {
+    const link = `${process.env.APP_URL}/reset-password?token=${encodeURIComponent(token)}`;
+    try {
+      await this.email.emailDispatcher({
+        to,
+        subject: 'Reset your Recon password',
+        text: [
+          `Hi ${firstName},`,
+          '',
+          'Someone asked to reset the password for your Recon account. Choose a new one here:',
+          link,
+          '',
+          `The link expires in ${ttlMinutes} minutes and works once.`,
+          "If you didn't ask for this, you can ignore this email; your password stays the same.",
+        ].join('\n'),
+        attachments: [LOGO_ATTACHMENT],
+        html: `
+          <div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:0 auto;color:#0B1512;">
+            ${HEADER}
+            <p style="font-size:16px;line-height:1.5;">Hi ${esc(firstName)},</p>
+            <p style="font-size:15px;line-height:1.5;">
+              Someone asked to reset the password for your Recon account.
+            </p>
+            <a href="${link}"
+               style="display:inline-block;padding:12px 20px;background:#00C987;color:#04130E;
+                      font-weight:600;border-radius:8px;text-decoration:none;margin:12px 0;">
+              Choose a new password
+            </a>
+            <p style="font-size:14px;line-height:1.5;color:#55625E;">
+              The link expires in ${ttlMinutes} minutes and works once.
+            </p>
+            <p style="color:#8A9591;font-size:12px;line-height:1.5;">
+              If you didn't ask for this, you can ignore this email. Your password stays the same.
+            </p>
+          </div>
+        `,
+      });
+    } catch (err) {
+      this.logger.warn(
+        `Password reset email failed: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+  }
+
   /**
    * The 6-digit code that confirms a new account's email. Never throws: the
    * user can request another code from the sign-in or signup screen.
