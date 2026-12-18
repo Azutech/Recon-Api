@@ -14,11 +14,13 @@ import { memoryStorage } from 'multer';
 import { Response } from 'express';
 
 import { UploadService } from './upload.service';
+import { THROTTLE } from '../guards/throttle/limits';
 
 @Controller('uploads')
 export class UploadController {
   constructor(private readonly uploadService: UploadService) {}
 
+  @THROTTLE.upload
   @Post('uploadFile')
   @UseInterceptors(
     FileInterceptor('file', {
