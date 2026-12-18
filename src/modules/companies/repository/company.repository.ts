@@ -11,9 +11,13 @@ export class CompanyRepository {
   async create(data: Prisma.CompanyCreateInput) {
     return await this.prisma.company.create({ data });
   }
+  // Case-insensitive, so "Acme Ltd" and "acme ltd" count as the same company.
   async findName(companyName: string) {
     return await this.prisma.company.findFirst({
-      where: { companyName },
+      where: {
+        companyName: { equals: companyName.trim(), mode: 'insensitive' },
+      },
+      select: { id: true },
     });
   }
 

@@ -22,6 +22,15 @@ export class CompaniesService {
     private readonly userRepository: UserRepository,
     private readonly emailVerification: EmailVerificationService,
   ) {}
+
+  async isNameAvailable(companyName: string) {
+    const name = companyName?.trim() ?? '';
+    if (name.length < 2) {
+      throw new BadRequestException('Company name is required');
+    }
+    return !(await this.companyRepository.findName(name));
+  }
+
   async addCompany(
     createCompanyDto: CreateCompanyDto,
     clientMeta: IClientMeta,
@@ -111,13 +120,10 @@ export class CompaniesService {
         return { company, user, companyVerification, code };
       });
 
-      // After the transaction commits, so a code never goes out for a signup that
-      // was rolled back. Not awaited: SMTP is slow and sendCode never throws.
-      // The welcome email follows once the code is entered (UsersService.verifyEmail).
+
       const { code, user, ...rest } = result;
       void this.emailVerification.sendCode(user, code);
 
-      // Never return the code (it would skip the email check) or the password hash.
       return {
         ...rest,
         user: { ...user, passwordHash: undefined, refreshToken: undefined },

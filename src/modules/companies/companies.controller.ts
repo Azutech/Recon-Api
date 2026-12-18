@@ -1,4 +1,12 @@
-import { Controller, Post, Body, Res, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Query,
+  Res,
+  HttpStatus,
+} from '@nestjs/common';
 import { CompaniesService } from './companies.service';
 import { CreateCompanyDto } from './dto/company.dto';
 import { Response } from 'express';
@@ -10,6 +18,13 @@ import {
 @Controller('companies')
 export class CompaniesController {
   constructor(private readonly companiesService: CompaniesService) {}
+
+  // Public: the signup form checks the name on the company step.
+  @Get('name-available')
+  async nameAvailable(@Query('name') name: string) {
+    const available = await this.companiesService.isNameAvailable(name);
+    return { success: true, data: { available } };
+  }
 
   // Public: this is the signup endpoint (creates the company and its first admin).
   @Post('addCompany')
