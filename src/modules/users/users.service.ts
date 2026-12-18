@@ -506,8 +506,6 @@ export class UsersService {
     };
   }
 
-
-
   private extractIpAddress(req?: Request): string | null {
     if (!req) return null;
     const forwarded = req.headers['x-forwarded-for'];

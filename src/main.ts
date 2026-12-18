@@ -2,7 +2,7 @@ import { NestFactory } from '@nestjs/core';
 import { Logger } from '@nestjs/common';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { ZodValidationPipe } from 'nestjs-zod';
-const cookieParser = require('cookie-parser');
+import cookieParser = require('cookie-parser');
 import { AppModule } from './app.module';
 import { ConfigService } from '@nestjs/config';
 import { HttpLogger } from './common/middleware/http-logger.middleware';
