@@ -21,7 +21,6 @@ import {
 } from '../../common/decorators/client-meta.decorator';
 import { csvMulterConfig } from '../../upload/common/config.multer';
 import { FileInterceptor } from '@nestjs/platform-express';
-csvMulterConfig;
 
 @Controller('invoice')
 export class InvoiceController {

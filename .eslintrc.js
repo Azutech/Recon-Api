@@ -21,6 +21,9 @@ module.exports = {
     '@typescript-eslint/explicit-function-return-type': 'off',
     '@typescript-eslint/explicit-module-boundary-types': 'off',
     '@typescript-eslint/no-explicit-any': 'off',
+    // `import x = require('pkg')` is the typed way to load CommonJS-only packages
+    // (cookie-parser) without esModuleInterop; plain require() stays forbidden.
+    '@typescript-eslint/no-require-imports': ['error', { allowAsImport: true }],
     // `const { passwordHash, ...safe } = user` strips fields on purpose; `_arg` marks a stub's unused argument.
     '@typescript-eslint/no-unused-vars': [
       'error',
