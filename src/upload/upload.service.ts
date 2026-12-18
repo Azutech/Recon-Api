@@ -10,6 +10,13 @@ import { Upload } from '@aws-sdk/lib-storage';
 import { v4 as uuidv4 } from 'uuid';
 import { Readable } from 'stream';
 
+type UploadFolder = 'invoices' | 'transactions' | 'documents';
+
+// File types each folder accepts. Folders not listed (CSV imports) are checked by their own multer config.
+const ALLOWED_TYPES: Partial<Record<UploadFolder, string[]>> = {
+  documents: ['application/pdf', 'image/jpeg', 'image/png'],
+};
+
 @Injectable()
 export class UploadService {
   private readonly logger = new Logger(UploadService.name);
@@ -36,7 +43,7 @@ export class UploadService {
 
   // import { Readable } from 'stream';
 
-  async listFiles(folder?: 'invoices' | 'transactions' | 'documents') {
+  async listFiles(folder?: UploadFolder) {
     try {
       const files: Array<{
         key: string;
@@ -84,7 +91,7 @@ export class UploadService {
   async uploadFile(
     file: Express.Multer.File,
     options?: {
-      folder?: 'invoices' | 'transactions' | 'documents';
+      folder?: UploadFolder;
       customFilename?: string;
     },
   ): Promise<{
@@ -105,10 +112,15 @@ export class UploadService {
         throw new BadRequestException('File is empty');
       }
 
+      const folder = options?.folder || 'documents';
+      const allowed = ALLOWED_TYPES[folder];
+      if (allowed && !allowed.includes(file.mimetype)) {
+        throw new BadRequestException('Upload a PDF, JPG or PNG.');
+      }
+
       const extension =
         file.originalname.split('.').pop()?.toLowerCase() || 'bin';
       const filename = options?.customFilename || `${uuidv4()}.${extension}`;
-      const folder = options?.folder || 'documents';
       const key = `${folder}/${filename}`;
 
       this.logger.log(`Uploading file: ${key} (${file.buffer.length} bytes)`);

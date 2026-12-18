@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "recon-web",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": ["-c", "cd ../recon-web && npm run dev"],
+      "port": 3001
+    }
+  ]
+}

@@ -23,8 +23,10 @@ export class UploadController {
   @UseInterceptors(
     FileInterceptor('file', {
       storage: memoryStorage(),
+      // Matches recon-web's verify step (10 MB). Enforced here, while the file streams in;
+      // the file type is checked in UploadService. nginx's client_max_body_size must stay above this.
       limits: {
-        fileSize: 50 * 1024 * 1024, // 50MB
+        fileSize: 10 * 1024 * 1024,
       },
     }),
   )
