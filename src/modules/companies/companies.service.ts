@@ -120,7 +120,6 @@ export class CompaniesService {
         return { company, user, companyVerification, code };
       });
 
-
       const { code, user, ...rest } = result;
       void this.emailVerification.sendCode(user, code);
 

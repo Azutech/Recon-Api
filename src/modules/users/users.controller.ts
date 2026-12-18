@@ -3,6 +3,7 @@ import {
   Get,
   Post,
   Body,
+  Query,
   Res,
   HttpStatus,
   UseGuards,
@@ -30,6 +31,13 @@ import { JwtAuthGuard } from 'src/guards/jwt/jwt.guard';
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
+
+  // Public: the signup form checks the email on the account step.
+  @Get('email-available')
+  async emailAvailable(@Query('email') email: string) {
+    const available = await this.usersService.isEmailAvailable(email);
+    return { success: true, data: { available } };
+  }
 
   @Post('login')
   async userLogin(

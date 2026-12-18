@@ -76,6 +76,16 @@ export class UsersService {
     private readonly emailVerification: EmailVerificationService,
   ) {}
 
+  /** Public: lets the signup form say an email is taken on the first step. */
+  async isEmailAvailable(email: string) {
+    // Signup stores emails trimmed and lowercased, so compare the same way.
+    const normalized = email?.trim().toLowerCase() ?? '';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
+      throw new BadRequestException('Invalid email address');
+    }
+    return !(await this.userRepository.emailExists(normalized));
+  }
+
   async login(loginDto: LoginDto, clientMeta: IClientMeta, res: Response) {
     const theUser = await this.userRepository.emailExists(loginDto.email);
     if (!theUser) {
