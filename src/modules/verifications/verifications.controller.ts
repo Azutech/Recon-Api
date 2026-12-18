@@ -3,7 +3,6 @@ import {
   HttpStatus,
   Put,
   Query,
-  Req,
   Res,
   UseGuards,
 } from '@nestjs/common';

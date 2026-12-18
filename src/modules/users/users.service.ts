@@ -11,7 +11,7 @@ import { randomBytes, createHash } from 'crypto';
 import * as jwt from 'jsonwebtoken';
 import { hash, compare } from 'bcrypt';
 import { CookieOptions, Response } from 'express';
-import { isAfter, isBefore, format } from 'date-fns';
+import { isBefore, format } from 'date-fns';
 import {
   AcceptInviteDto,
   ForgotPasswordDto,
@@ -35,6 +35,8 @@ import {
   EmailVerificationService,
   RESEND_COOLDOWN_SECONDS,
 } from './email-verification.service';
+
+import { Request } from 'express';
 
 /** The founder has isAdmin; users invited before isAdmin was set from the role only have role 'admin'. */
 const isAdminUser = (u: { isAdmin: boolean; role: string }) =>
@@ -502,6 +504,17 @@ export class UsersService {
       message: 'Password changed. Sign in with your new password.',
       data: { email: user.email },
     };
+  }
+
+
+
+  private extractIpAddress(req?: Request): string | null {
+    if (!req) return null;
+    const forwarded = req.headers['x-forwarded-for'];
+    if (typeof forwarded === 'string' && forwarded.length) {
+      return forwarded.split(',')[0].trim();
+    }
+    return req.ip ?? null;
   }
 
   // ── PENDING INVITES ────────────────────────────────────────────────────

@@ -1,5 +1,5 @@
 // src/modules/auth/jwt/jwt.module.ts
-import { Module, Global } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { JwtService } from './jwt.service';
 import { JwtAuthGuard } from './jwt.guard';

@@ -13,8 +13,14 @@ PORT="${PORT:-8670}"
 
 # Non-interactive SSH sessions don't read .bashrc, so load nvm (Node + PM2) explicitly.
 export NVM_DIR="$HOME/.nvm"
+# nvm.sh reads unset variables and can return non-zero, so source it outside `set -eu`.
+set +eu
 # shellcheck source=/dev/null
 . "$NVM_DIR/nvm.sh"
+set -eu
+command -v node >/dev/null || { echo "!! node not found after loading nvm ($NVM_DIR)"; exit 1; }
+command -v pm2 >/dev/null || { echo "!! pm2 not found; run: npm i -g pm2"; exit 1; }
+echo "==> Node $(node -v), npm $(npm -v)"
 
 cd "$APP_DIR"
 echo "==> Deploying $BRANCH ($(date -u +%FT%TZ))"
@@ -33,7 +39,8 @@ if [ "${RUN_MIGRATIONS:-0}" = "1" ]; then
   npx prisma migrate deploy
 fi
 
-npm run build
+# Cap the compiler heap so the build cannot push the 1 GB box into swap/OOM.
+NODE_OPTIONS="--max-old-space-size=640" npm run build
 
 pm2 startOrReload ecosystem.config.js --update-env
 pm2 save

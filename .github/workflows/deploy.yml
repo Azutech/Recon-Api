@@ -1,21 +1,23 @@
-name: CI/CD
+name: Deploy recon-api on Push
 
 on:
   push:
     branches: [staging]
   pull_request:
-    branches: [staging]
+    branches: [staging, main]
+  # Run by hand (Actions tab) to redeploy staging.
+  # It always deploys the latest staging, whichever branch is picked.
   workflow_dispatch:
 
-# Never run two deploys at once; a newer push waits for the running one.
-concurrency:
-  group: deploy-${{ github.ref }}
-  cancel-in-progress: false
+permissions:
+  contents: read
 
 jobs:
-  build:
-    name: Build
+  # Lint, test and build on GitHub first, so a broken commit never reaches the server.
+  check:
+    name: Lint, test & build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,34 +25,91 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
+      # The generated client is git-ignored, so it must exist before lint/build type-check.
       - run: npx prisma generate
-      # nest build type-checks the whole app; a broken build never reaches the server.
+      - run: npm run lint:check
+      - run: npm test -- --ci
       - run: npm run build
 
   deploy:
-    name: Deploy to EC2
-    needs: build
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/staging'
+    name: Deploy to server
+    needs: check
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    environment: staging
+    timeout-minutes: 20
+    # One deploy at a time: back-to-back merges otherwise overlap and the second
+    # fails with pm2's "Reload already in progress". Queued runs deploy the
+    # latest staging, so nothing is skipped.
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Deploy to server
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        with:
+          host: ${{ secrets.SERVER_IP }}
+          username: ${{ secrets.SERVER_USER || 'ubuntu' }}
+          password: ${{ secrets.SERVER_PASSWORD }}
+          # Optional: the server's host key fingerprint. When set, the action
+          # refuses to log in to anything that only pretends to be the server.
+          fingerprint: ${{ vars.SERVER_SSH_FINGERPRINT }}
+          command_timeout: 15m
+          envs: RUN_MIGRATIONS
+          script: |
+            set -e
 
-      - name: Set up SSH
-        env:
-          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
-          EC2_KNOWN_HOSTS: ${{ secrets.EC2_KNOWN_HOSTS }}
-        run: |
-          mkdir -p ~/.ssh && chmod 700 ~/.ssh
-          printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          # Pinned host key: the job refuses to talk to anything pretending to be the server.
-          printf '%s\n' "$EC2_KNOWN_HOSTS" > ~/.ssh/known_hosts
+            # Non-interactive SSH doesn't read .bashrc, so load nvm (node, npm, pm2) by hand.
+            export NVM_DIR="$HOME/.nvm"
+            # nvm.sh can return non-zero while loading, so source it outside set -e.
+            set +e; . "$NVM_DIR/nvm.sh"; set -e
+            command -v pm2 >/dev/null || { echo "pm2 not found: run npm i -g pm2 on the server"; exit 1; }
+            echo "Node $(node -v), npm $(npm -v)"
 
-      - name: Deploy
+            cd "$HOME/recon-api"
+
+            # Git pulls over SSH with the server's own GitHub deploy key.
+            git remote set-url origin git@github.com:Azutech/Recon-Api.git
+            git fetch --prune origin
+            git checkout -q staging
+            git reset --hard origin/staging
+            echo "At $(git log --oneline -1)"
+
+            # npm ci empties node_modules, which the running API still reads,
+            # so reinstall only when the lockfile changed.
+            if ! cmp -s package-lock.json node_modules/.deployed-package-lock.json; then
+              npm ci --no-audit --no-fund
+              cp package-lock.json node_modules/.deployed-package-lock.json
+            fi
+
+            npx prisma generate
+
+            # The database is shared with other environments, so migrations only
+            # run when the repo variable RUN_MIGRATIONS is set to 1.
+            if [ "$RUN_MIGRATIONS" = "1" ]; then
+              npx prisma migrate deploy
+            fi
+
+            # Cap the compiler heap so the build cannot push a small box into swap/OOM.
+            NODE_OPTIONS="--max-old-space-size=640" npm run build
+
+            pm2 startOrReload ecosystem.config.js --update-env
+            pm2 save
+
+            # Fail the deploy if the API doesn't answer after the reload.
+            # Any reply but a 5xx counts: /users/me answers 401 without a login.
+            PORT=$(grep -E '^PORT=' .env | tail -n 1 | cut -d= -f2- | tr -d "\"' \r")
+            PORT=${PORT:-8670}
+            for i in $(seq 1 30); do
+              code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${PORT}/api/v1/users/me" || true)
+              if [ "$code" != "000" ] && [ "${code#5}" = "$code" ]; then
+                echo "Deploy successful! (HTTP $code)"
+                exit 0
+              fi
+              sleep 2
+            done
+            echo "The API did not answer on port ${PORT} within 60 seconds of the reload."
+            pm2 logs recon-api --lines 50 --nostream
+            exit 1
         env:
-          EC2_HOST: ${{ secrets.EC2_HOST }}
-          EC2_USER: ${{ secrets.EC2_USER }}
-        run: |
-          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o ConnectTimeout=20 \
-            "$EC2_USER@$EC2_HOST" 'bash -s -- staging' < scripts/deploy.sh
+          RUN_MIGRATIONS: ${{ vars.RUN_MIGRATIONS }}

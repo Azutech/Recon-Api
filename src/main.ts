@@ -22,7 +22,9 @@ async function bootstrap() {
   app.use(new HttpLogger().use);
   app.useGlobalFilters(new GlobalExceptionFilter());
   app.useGlobalPipes(new ZodValidationPipe());
-
+  // The web app's own URL (APP_URL, used in email links) is always allowed, so the
+  // site the emails point to can't be blocked by a CORS_ORIGIN that forgot it.
+  // Origins never end in a slash, so strip one if the env value has it.
   const allowedOrigins = [
     ...(
       configService.get<string>('CORS_ORIGIN') ?? 'http://localhost:3001'

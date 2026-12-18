@@ -26,8 +26,7 @@ export class CompaniesService {
     createCompanyDto: CreateCompanyDto,
     clientMeta: IClientMeta,
   ) {
-    const { avatar, companyName, email, password, confirmPassword } =
-      createCompanyDto;
+    const { companyName, email, password, confirmPassword } = createCompanyDto;
 
     const [existingCompany, existingUser] = await Promise.all([
       this.companyRepository.findName(companyName),
@@ -138,7 +137,7 @@ export class CompaniesService {
   }
 
   async addUserInvite(
-    createInviteDto: CreateInviteDto,
-    clientMeta: IClientMeta,
+    _createInviteDto: CreateInviteDto,
+    _clientMeta: IClientMeta,
   ) {}
 }

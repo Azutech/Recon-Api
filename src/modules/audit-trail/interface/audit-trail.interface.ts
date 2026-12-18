@@ -4,8 +4,8 @@ export interface AuditI {
   action: string;
   entity: string;
   entityId: string;
-  before: Object;
-  after: Object;
+  before: object;
+  after: object;
   ipAddress?: string;
   userAgent?: string;
 }

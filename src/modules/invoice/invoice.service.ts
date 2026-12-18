@@ -9,7 +9,7 @@ import { CsvParserService } from '../../upload/csv-parser.service';
 import { AuditRepository } from '../audit-trail/repository/audit-trail.repository';
 import { CreateInvoiceDto } from './dto/invoice.dto';
 import { IClientMeta } from '../../common/decorators/client-meta.decorator';
-import { isAfter, parseISO, format } from 'date-fns';
+import { format } from 'date-fns';
 import { UserRepository } from '../users/repository/user.repository';
 
 @Injectable()
@@ -91,7 +91,6 @@ export class InvoiceService {
     });
 
     // deduplicate against existing references
-    const incoming = rows.map((r) => r.reference);
     const duplicates: string[] = [];
     const valid: typeof rows = [];
 

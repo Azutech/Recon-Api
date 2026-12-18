@@ -21,7 +21,7 @@ export class JwtService {
     this.refreshjwtSecret = this.configService.get('JWT_REFRESH_SECRET');
   }
 
-  async signAccessToken(payload: Object): Promise<string> {
+  async signAccessToken(payload: object): Promise<string> {
     const token = jwt.sign(payload, this.accessjwtSecret, {
       expiresIn: this.configService.get('JWT_ACCESS_EXPIRY') || '15m',
     });
@@ -33,7 +33,7 @@ export class JwtService {
     // });
   }
 
-  async signRefreshToken(payload: Object): Promise<string> {
+  async signRefreshToken(payload: object): Promise<string> {
     const token = jwt.sign(payload, this.refreshjwtSecret, {
       expiresIn: this.configService.get('JWT_REFRESH_EXPIRY') || '7d',
     });
