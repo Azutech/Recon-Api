@@ -14,6 +14,11 @@ module.exports = {
       // Give in-flight requests time to finish on reload.
       kill_timeout: 10000,
       time: true,
+      // The server is HTTPS and the web app is on another site (Vercel), so the refresh
+      // cookie must be SameSite=None; Secure, which users.service.ts sets only in production.
+      env: {
+        NODE_ENV: 'production',
+      },
     },
   ],
 };
