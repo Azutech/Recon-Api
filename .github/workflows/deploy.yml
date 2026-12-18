@@ -1,5 +1,11 @@
 name: Deploy recon-api on Push
 
+# Server setup, once: the box has 1 GB of RAM, so give it a 2 GB swap file or
+# npm ci gets killed (exit 137):
+#   sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile
+#   sudo mkswap /swapfile && sudo swapon /swapfile
+#   echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+
 on:
   push:
     branches: [staging]
@@ -66,6 +72,15 @@ jobs:
             command -v pm2 >/dev/null || { echo "pm2 not found: run npm i -g pm2 on the server"; exit 1; }
             echo "Node $(node -v), npm $(npm -v)"
 
+            # npm ci and the build need more than 1 GB of RAM: without swap the kernel
+            # kills them (exit 137). Stop early with a clear message instead.
+            free -m
+            SWAP_MB=$(free -m | awk '/^Swap:/ {print $2}')
+            if [ "${SWAP_MB:-0}" -lt 1024 ]; then
+              echo "::error::The server has ${SWAP_MB:-0} MB of swap; npm ci needs more memory. Add a 2 GB swap file (see the workflow notes) and re-run."
+              exit 1
+            fi
+
             cd "$HOME/recon-api"
 
             # Git pulls over SSH with the server's own GitHub deploy key.
@@ -78,7 +93,8 @@ jobs:
             # npm ci empties node_modules, which the running API still reads,
             # so reinstall only when the lockfile changed.
             if ! cmp -s package-lock.json node_modules/.deployed-package-lock.json; then
-              npm ci --no-audit --no-fund
+              # Fewer parallel downloads keep npm's memory use down on a small box.
+              npm ci --no-audit --no-fund --prefer-offline --maxsockets=4
               cp package-lock.json node_modules/.deployed-package-lock.json
             fi
 
