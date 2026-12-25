@@ -15,7 +15,7 @@
       "runtimeExecutable": "bash",
       "runtimeArgs": [
         "-c",
-        "cd ../recon-web && export API_PROXY_TARGET=https://16-170-71-44.sslip.io NEXT_PUBLIC_API_URL=/api/v1 NEXT_PUBLIC_UPLOAD_API_URL=https://16-170-71-44.sslip.io/api/v1 && npx next build && npx next start -p 3002"
+        "cd ../recon-web && export API_PROXY_TARGET=http://localhost:8670 API_PROXY_KEY=local-test-key NEXT_PUBLIC_API_URL=/api/v1 && npx next build && npx next start -p 3002"
       ],
       "port": 3002
     },
@@ -24,7 +24,7 @@
       "runtimeExecutable": "bash",
       "runtimeArgs": [
         "-c",
-        "PORT=8670 CORS_ORIGIN=http://localhost:3001 SMTP_HOST= SMTP_USER= SMTP_PASS= node dist/src/main.js"
+        "PORT=8670 CORS_ORIGIN=http://localhost:3001 TRUSTED_PROXY_KEY=local-test-key SMTP_HOST= SMTP_USER= SMTP_PASS= node dist/src/main.js"
       ],
       "port": 8670
     },
